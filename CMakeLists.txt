@@ -19,6 +19,8 @@ endif()
 if(WIN32)
     # On Windows, SFML might be in a custom location
     set(SFML_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dependencies/SFML-2.6.1/lib/cmake/SFML" CACHE PATH "SFML directory")
+    # Add SFML include directory explicitly
+    include_directories("${CMAKE_CURRENT_SOURCE_DIR}/dependencies/SFML-2.6.1/include")
 endif()
 
 find_package(SFML 2.5 COMPONENTS graphics window system audio REQUIRED)

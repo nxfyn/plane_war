@@ -5,6 +5,7 @@
 #include "Explosion.h"
 #include "ResourceManager.h"
 #include "SoundManager.h"
+#include "PathUtils.h"
 #include <iostream>
 #include <map>
 
@@ -16,9 +17,23 @@ Game::Game()
     menu = std::make_unique<Menu>(window);
     
     // 尝试加载系统字体
-    if (font.loadFromFile("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf") ||
-        font.loadFromFile("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") ||
-        font.loadFromFile("/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf")) {
+    bool fontLoaded = false;
+    // 优先尝试加载Noto Sans CJK
+    fontLoaded = font.loadFromFile(PathUtils::getFontPath("NotoSansCJK"));
+    // 如果失败，尝试加载Windows系统黑体
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("SimHei"));
+    }
+    // 如果失败，尝试加载Windows系统雅黑
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("MicrosoftYaHei"));
+    }
+    // 如果都失败，使用默认Arial
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("Arial"));
+    }
+
+    if (fontLoaded) {
         fontLoaded = true;
         
         scoreText.setFont(font);

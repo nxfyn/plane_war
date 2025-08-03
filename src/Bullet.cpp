@@ -94,7 +94,7 @@ void Bullet::setBulletType(const std::string& type) {
         sprite.setTexture(rm.getTexture("assets/sprites/hhh/enemyBulletImg.png"));
         sprite.setScale(1.0f, 1.0f);  // 恢复正常大小
     } else if (type == "lighting_charge") {
-        sprite.setTexture(rm.getTexture("picture/hhh/lighting_charge.png"));
+        sprite.setTexture(rm.getTexture("assets/sprites/hhh/lighting_charge.png"));
         sprite.setScale(.8f, .8f);  // 稍微放大拦截机子弹
     } else if (type == "M") {
         sprite.setTexture(rm.getTexture("assets/sprites/hhh/M.png"));

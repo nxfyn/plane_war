@@ -1,11 +1,26 @@
 #include "Menu.h"
 #include <cmath>
+#include "PathUtils.h"
 
 Menu::Menu(sf::RenderWindow& window) : window(window) {
     // 尝试加载支持中文的字体
-    if (!font.loadFromFile("/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc") &&
-        !font.loadFromFile("/usr/share/fonts/truetype/arphic/uming.ttc") &&
-        !font.loadFromFile("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")) {
+    bool fontLoaded = false;
+    // 优先尝试加载Noto Sans CJK
+    fontLoaded = font.loadFromFile(PathUtils::getFontPath("NotoSansCJK"));
+    // 如果失败，尝试加载Windows系统黑体
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("SimHei"));
+    }
+    // 如果失败，尝试加载Windows系统雅黑
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("MicrosoftYaHei"));
+    }
+    // 如果都失败，使用默认Arial
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("Arial"));
+    }
+
+    if (!fontLoaded) {
         // 字体加载失败
     }
     

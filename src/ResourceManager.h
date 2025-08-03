@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <string>
 #include <memory>
+#include "PathUtils.h"
 
 class ResourceManager {
 public:
@@ -12,14 +13,17 @@ public:
     }
     
     sf::Texture& getTexture(const std::string& filename) {
-        auto it = textures.find(filename);
+        // 标准化路径
+        std::string normalizedPath = PathUtils::normalizePath(filename);
+        
+        auto it = textures.find(normalizedPath);
         if (it != textures.end()) {
             return it->second;
         }
         
         // 加载新纹理
-        sf::Texture& texture = textures[filename];
-        if (!texture.loadFromFile(filename)) {
+        sf::Texture& texture = textures[normalizedPath];
+        if (!texture.loadFromFile(normalizedPath)) {
             // 如果加载失败，创建一个默认纹理
             sf::Image img;
             img.create(32, 32, sf::Color::Magenta);
@@ -29,7 +33,10 @@ public:
     }
     
     sf::Texture& getTextureRect(const std::string& filename, int x, int y, int w, int h) {
-        std::string key = filename + "_" + std::to_string(x) + "_" + std::to_string(y) + "_" + std::to_string(w) + "_" + std::to_string(h);
+        // 标准化路径
+        std::string normalizedPath = PathUtils::normalizePath(filename);
+        
+        std::string key = normalizedPath + "_" + std::to_string(x) + "_" + std::to_string(y) + "_" + std::to_string(w) + "_" + std::to_string(h);
         auto it = textures.find(key);
         if (it != textures.end()) {
             return it->second;
@@ -37,7 +44,7 @@ public:
         
         // 加载新纹理区域
         sf::Texture& texture = textures[key];
-        if (!texture.loadFromFile(filename, sf::IntRect(x, y, w, h))) {
+        if (!texture.loadFromFile(normalizedPath, sf::IntRect(x, y, w, h))) {
             // 如果加载失败，创建一个默认纹理
             sf::Image img;
             img.create(w, h, sf::Color::Magenta);
