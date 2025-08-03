@@ -30,7 +30,7 @@ Menu::Menu(sf::RenderWindow& window) : window(window) {
 
 void Menu::setupMainMenu() {
     titleText.setFont(font);
-    titleText.setString(L"雷霆战机");
+    titleText.setString(L"铁锈战机");
     titleText.setCharacterSize(72);
     titleText.setFillColor(sf::Color(255, 215, 0)); // 金色
     titleText.setOutlineColor(sf::Color::Black);

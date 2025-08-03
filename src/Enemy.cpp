@@ -24,9 +24,9 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             shadowSprite.setTexture(rm.getTexture("assets/sprites/Missile airship/body_shadow.png"));
             break;
         case 4: // 直升机
-            sprite.setTexture(rm.getTexture("assets/sprites/直升机/helicopter.png"));
+            sprite.setTexture(rm.getTexture("assets/sprites/helicopter/helicopter.png"));
             // 直升机没有阴影图片，使用主体图片作为阴影
-            shadowSprite.setTexture(rm.getTexture("assets/sprites/直升机/helicopter.png"));
+            shadowSprite.setTexture(rm.getTexture("assets/sprites/helicopter/helicopter.png"));
             break;
         case 5: // 测试用子弹敌机
             sprite.setTexture(rm.getTexture("assets/sprites/hhh/enemyBulletImg.png"));
