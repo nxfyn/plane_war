@@ -1,0 +1,535 @@
+#include "Game.h"
+#include "Player.h"
+#include "Enemy.h"
+#include "Bullet.h"
+#include "Explosion.h"
+#include "ResourceManager.h"
+#include "SoundManager.h"
+#include <iostream>
+#include <map>
+
+Game::Game() 
+    : window(sf::VideoMode(600, 1100), "Plane War") {
+    
+    window.setFramerateLimit(60);
+    
+    menu = std::make_unique<Menu>(window);
+    
+    // 尝试加载系统字体
+    if (font.loadFromFile("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf") ||
+        font.loadFromFile("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") ||
+        font.loadFromFile("/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf")) {
+        fontLoaded = true;
+        
+        scoreText.setFont(font);
+        scoreText.setCharacterSize(24);
+        scoreText.setFillColor(sf::Color::White);
+        scoreText.setPosition(10, 10);
+        
+        fpsText.setFont(font);
+        fpsText.setCharacterSize(20);
+        fpsText.setFillColor(sf::Color::Green);
+        fpsText.setPosition(10, 40);
+        
+        waveText.setFont(font);
+        waveText.setCharacterSize(20);
+        waveText.setFillColor(sf::Color::White);
+        waveText.setPosition(250, 10);
+    }
+    
+    // 使用资源管理器加载背景图片
+    auto& rm = ResourceManager::getInstance();
+    backgroundSprite.setTexture(rm.getTexture("assets/sprites/bk.png"));
+    // 缩放背景以适应窗口宽度
+    float scaleX = 600.0f / rm.getTexture("assets/sprites/bk.png").getSize().x;
+    backgroundSprite.setScale(scaleX, scaleX);
+}
+
+void Game::run() {
+    sf::Clock fpsClock;
+    int frameCount = 0;
+    float fpsUpdateTime = 0.0f;
+    float currentFps = 0.0f;
+    
+    while (window.isOpen()) {
+        float deltaTime = clock.restart().asSeconds();
+        
+        // 计算FPS
+        frameCount++;
+        fpsUpdateTime += deltaTime;
+        if (fpsUpdateTime >= 1.0f) {
+            currentFps = frameCount / fpsUpdateTime;
+            frameCount = 0;
+            fpsUpdateTime = 0.0f;
+            
+            if (fontLoaded) {
+                fpsText.setString("FPS: " + std::to_string(static_cast<int>(currentFps)));
+            }
+        }
+        
+        processEvents();
+        update(deltaTime);
+        render();
+    }
+}
+
+void Game::processEvents() {
+    sf::Event event;
+    while (window.pollEvent(event)) {
+        if (event.type == sf::Event::Closed) {
+            window.close();
+        }
+        
+        if (currentState == GameState::MENU || currentState == GameState::PLANE_SELECT) {
+            menu->handleEvent(event);
+        } else if (currentState == GameState::GAME_OVER) {
+            if (event.type == sf::Event::KeyPressed || event.type == sf::Event::MouseButtonPressed) {
+                // 任何按键或点击返回菜单
+                currentState = GameState::MENU;
+                menu->reset();
+            }
+        }
+    }
+}
+
+void Game::update(float deltaTime) {
+    if (currentState == GameState::MENU || currentState == GameState::PLANE_SELECT) {
+        menu->update();
+        if (menu->getNextState() == GameState::PLAYING) {
+            startNewGame(menu->getSelectedPlane());
+        }
+        return;
+    }
+    
+    if (currentState == GameState::GAME_OVER) {
+        // 在游戏结束状态下，只更新爆炸动画
+        for (auto& explosion : explosions) {
+            explosion.update(deltaTime);
+        }
+        explosions.erase(
+            std::remove_if(explosions.begin(), explosions.end(),
+                [](const Explosion& e) { return e.isFinished(); }),
+            explosions.end()
+        );
+        return;
+    }
+    
+    if (!player || !player->isAlive()) {
+        return;
+    }
+    
+    sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+    player->update(deltaTime, mousePos, window);
+    
+    // 添加引擎尾焰粒子
+    bool isHeavy = player->getType() == PlaneType::HEAVY_INTERCEPTOR;
+    particleSystem.addEngineTrail(sf::Vector2f(player->getPosition().x, player->getPosition().y + 20), isHeavy);
+    
+    if (player->shootCooldown <= 0) {
+        if (player->canShootDualBullets()) {
+            // 重型拦截机发射两行子弹 - 从炮台位置发射
+            Bullet bullet1(
+                player->getPosition().x - 10,  // 左炮台
+                player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                -500.0f,
+                true
+            );
+            bullet1.setBulletType("enemyBulletImg");
+            playerBullets.push_back(bullet1);
+            
+            Bullet bullet2(
+                player->getPosition().x + 10,  // 右炮台
+                player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                -500.0f,
+                true
+            );
+            bullet2.setBulletType("enemyBulletImg");
+            playerBullets.push_back(bullet2);
+        } else {
+            // 拦截机发射单行子弹 - 从右侧炮台发射
+            Bullet bullet(
+                player->getPosition().x + 10,  // 调整后的炮台位置
+                player->getPosition().y - 20,
+                -500.0f,
+                true
+            );
+            bullet.setBulletType("lighting_charge");
+            playerBullets.push_back(bullet);
+        }
+        player->shootCooldown = player->getFireRate();
+        player->triggerRecoil();  // 触发后坐力效果
+        SoundManager::getInstance().playSound("shoot");
+    }
+    
+    // 改进的敌机生成系统
+    waveTimer += deltaTime;
+    enemySpawnTimer += deltaTime;
+    
+    // 根据波次决定生成模式
+    if (waveTimer > 10.0f) { // 每10秒换一波
+        currentWave++;
+        waveTimer = 0.0f;
+        enemiesInWave = 0;
+        
+        // 波次越高，生成间隔越短
+        spawnInterval = std::max(0.3f, 1.0f - currentWave * 0.05f);
+    }
+    
+    if (enemySpawnTimer > spawnInterval && enemiesInWave < 5 + currentWave) {
+        // 分布算法：使用多个通道避免敌机重叠
+        const int lanes = 5;
+        const float laneWidth = 500.0f / lanes;
+        const float baseX = 50.0f;
+        
+        // 选择一个通道
+        int lane = rand() % lanes;
+        float x = baseX + lane * laneWidth + (rand() % 20 - 10); // 通道内随机偏移
+        
+        // 根据波次决定敌机类型
+        int enemyType = 0;
+        int roll = rand() % 100;
+        
+        if (currentWave < 3) {
+            // 前3波：主要是运输机和侦察机，少量导弹飞艇和直升机
+            if (roll < 10) {
+                enemyType = 3; // 10%导弹飞艇
+            } else if (roll < 20) {
+                enemyType = 4; // 10%直升机
+            } else {
+                enemyType = rand() % 2;
+            }
+        } else if (currentWave < 6) {
+            // 3-6波：加入轰炸机，稍多导弹飞艇和直升机
+            if (roll < 20) {
+                enemyType = 3; // 20%导弹飞艇
+            } else if (roll < 35) {
+                enemyType = 4; // 15%直升机
+            } else {
+                enemyType = rand() % 3;
+            }
+        } else {
+            // 6波之后：更多导弹飞艇和直升机
+            if (roll < 30) {
+                enemyType = 3; // 30%导弹飞艇
+            } else if (roll < 50) {
+                enemyType = 4; // 20%直升机
+            } else {
+                enemyType = rand() % 3;
+            }
+        }
+        
+        enemies.emplace_back(x, -50, enemyType);
+        enemiesInWave++;
+        enemySpawnTimer = 0.0f;
+    }
+    
+    for (auto& enemy : enemies) {
+        enemy.update(deltaTime);
+        
+        // 处理敌机射击
+        if (enemy.canShoot()) {
+            auto newBullets = enemy.shoot();
+            // 只在真正发射了子弹时输出
+            if (!newBullets.empty()) {
+                if (enemy.getType() == 4) {
+                    std::cout << "Helicopter fired " << newBullets.size() << " bullets" << std::endl;
+                }
+                for (auto& bullet : newBullets) {
+                    // 如果是导弹，设置目标
+                    if (bullet.isMissile()) {
+                        bullet.setTarget(player.get());
+                    }
+                    enemyBullets.push_back(bullet);
+                }
+            }
+        }
+    }
+    
+    for (auto& bullet : playerBullets) {
+        bullet.update(deltaTime);
+    }
+    
+    for (auto& bullet : enemyBullets) {
+        bullet.update(deltaTime);
+    }
+    
+    for (auto& explosion : explosions) {
+        explosion.update(deltaTime);
+    }
+    
+    particleSystem.update(deltaTime);
+    
+    enemies.erase(
+        std::remove_if(enemies.begin(), enemies.end(),
+            [](const Enemy& e) { return e.isOffScreen() || e.isDead(); }),
+        enemies.end()
+    );
+    
+    playerBullets.erase(
+        std::remove_if(playerBullets.begin(), playerBullets.end(),
+            [](const Bullet& b) { return b.isOffScreen() || b.isHit(); }),
+        playerBullets.end()
+    );
+    
+    enemyBullets.erase(
+        std::remove_if(enemyBullets.begin(), enemyBullets.end(),
+            [](const Bullet& b) { return b.isOffScreen() || b.isHit(); }),
+        enemyBullets.end()
+    );
+    
+    explosions.erase(
+        std::remove_if(explosions.begin(), explosions.end(),
+            [](const Explosion& e) { return e.isFinished(); }),
+        explosions.end()
+    );
+    
+    // 更新背景滚动
+    backgroundY += 100 * deltaTime; // 背景滚动速度
+    if (backgroundY > backgroundSprite.getGlobalBounds().height) {
+        backgroundY = 0;
+    }
+    
+    handleCollisions();
+    
+    if (fontLoaded) {
+        scoreText.setString("Score: " + std::to_string(score) + 
+                           "  Health: " + std::to_string(player->getHealth()));
+    }
+}
+
+void Game::handleCollisions() {
+    for (auto& bullet : playerBullets) {
+        for (auto& enemy : enemies) {
+            if (!bullet.isHit() && !enemy.isDead() && 
+                bullet.getBounds().intersects(enemy.getBounds())) {
+                bullet.markHit();
+                enemy.takeDamage();
+                if (enemy.isDead()) {
+                    score += enemy.getScore();
+                    explosions.emplace_back(enemy.getPosition().x, enemy.getPosition().y, 0.8f);
+                    particleSystem.addExplosion(enemy.getPosition());  // 添加爆炸粒子
+                    SoundManager::getInstance().playSound("explosion");
+                }
+            }
+        }
+        
+        // 玩家子弹可以打爆导弹
+        for (auto& missile : enemyBullets) {
+            if (missile.isMissile() && !bullet.isHit() && !missile.isHit() &&
+                bullet.getBounds().intersects(missile.getBounds())) {
+                bullet.markHit();
+                missile.markHit();
+                explosions.emplace_back(missile.getBounds().left, missile.getBounds().top, 0.3f);
+                particleSystem.addExplosion(sf::Vector2f(missile.getBounds().left, missile.getBounds().top), 10);
+                score += 5; // 打爆导弹得分5分
+            }
+        }
+    }
+    
+    for (auto& bullet : enemyBullets) {
+        if (!bullet.isHit() && bullet.getBounds().intersects(player->getBounds())) {
+            bullet.markHit();
+            player->takeDamage();
+            SoundManager::getInstance().playSound("hit");
+            
+            // 检查玩家是否死亡
+            if (!player->isAlive()) {
+                // 在玩家位置创建大爆炸
+                explosions.emplace_back(player->getPosition().x, player->getPosition().y, 1.5f);
+                particleSystem.addExplosion(player->getPosition());  // 添加爆炸粒子
+                SoundManager::getInstance().playSound("explosion");
+                currentState = GameState::GAME_OVER;
+            }
+        }
+    }
+    
+    for (auto& enemy : enemies) {
+        if (enemy.getBounds().intersects(player->getBounds())) {
+            player->takeDamage();
+            enemy.takeDamage();
+            if (enemy.isDead()) {
+                explosions.emplace_back(enemy.getPosition().x, enemy.getPosition().y, 0.8f);
+                SoundManager::getInstance().playSound("explosion");
+            }
+            
+            // 检查玩家是否死亡
+            if (!player->isAlive()) {
+                // 在玩家位置创建大爆炸
+                explosions.emplace_back(player->getPosition().x, player->getPosition().y, 1.5f);
+                particleSystem.addExplosion(player->getPosition());  // 添加爆炸粒子
+                SoundManager::getInstance().playSound("explosion");
+                currentState = GameState::GAME_OVER;
+            }
+        }
+    }
+}
+
+void Game::render() {
+    if (currentState == GameState::MENU || currentState == GameState::PLANE_SELECT) {
+        menu->draw();
+        return;
+    }
+    
+    window.clear(sf::Color::Black);
+    
+    // 绘制滚动背景
+    backgroundSprite.setPosition(0, backgroundY);
+    window.draw(backgroundSprite);
+    backgroundSprite.setPosition(0, backgroundY - backgroundSprite.getGlobalBounds().height);
+    window.draw(backgroundSprite);
+    
+    if (currentState == GameState::PLAYING) {
+        player->draw(window);
+    }
+    
+    for (auto& enemy : enemies) {
+        enemy.draw(window);
+    }
+    
+    for (auto& bullet : playerBullets) {
+        bullet.draw(window);
+    }
+    
+    // 调试：显示子弹数量
+    static int frameCount = 0;
+    if (frameCount++ % 60 == 0 && !enemyBullets.empty()) { // Print every second
+        std::cout << "Enemy bullets total: " << enemyBullets.size() << std::endl;
+    }
+    for (auto& bullet : enemyBullets) {
+        bullet.draw(window);
+    }
+    
+    for (auto& explosion : explosions) {
+        explosion.draw(window);
+    }
+    
+    particleSystem.draw(window);
+    
+    if (fontLoaded) {
+        window.draw(scoreText);
+        window.draw(fpsText);
+        drawWaveProgress(window);
+    }
+    
+    // 绘制游戏结束画面
+    if (currentState == GameState::GAME_OVER) {
+        // 半透明黑色遮罩
+        sf::RectangleShape overlay(sf::Vector2f(600, 1100));
+        overlay.setFillColor(sf::Color(0, 0, 0, 180));
+        window.draw(overlay);
+        
+        if (fontLoaded) {
+            // Game Over 文字
+            sf::Text gameOverText;
+            gameOverText.setFont(font);
+            gameOverText.setString("GAME OVER");
+            gameOverText.setCharacterSize(60);
+            gameOverText.setFillColor(sf::Color::Red);
+            gameOverText.setStyle(sf::Text::Bold);
+            
+            // 居中显示
+            sf::FloatRect textBounds = gameOverText.getLocalBounds();
+            gameOverText.setOrigin(textBounds.width / 2, textBounds.height / 2);
+            gameOverText.setPosition(300, 400);
+            window.draw(gameOverText);
+            
+            // 最终得分
+            sf::Text finalScoreText;
+            finalScoreText.setFont(font);
+            finalScoreText.setString("Final Score: " + std::to_string(score));
+            finalScoreText.setCharacterSize(36);
+            finalScoreText.setFillColor(sf::Color::White);
+            
+            textBounds = finalScoreText.getLocalBounds();
+            finalScoreText.setOrigin(textBounds.width / 2, textBounds.height / 2);
+            finalScoreText.setPosition(300, 500);
+            window.draw(finalScoreText);
+            
+            // 返回提示
+            sf::Text returnText;
+            returnText.setFont(font);
+            returnText.setString("Press any key to return to menu");
+            returnText.setCharacterSize(24);
+            returnText.setFillColor(sf::Color(200, 200, 200));
+            
+            textBounds = returnText.getLocalBounds();
+            returnText.setOrigin(textBounds.width / 2, textBounds.height / 2);
+            returnText.setPosition(300, 600);
+            window.draw(returnText);
+        }
+    }
+    
+    window.display();
+}
+
+void Game::startNewGame(PlaneType selectedPlane) {
+    // 清空所有游戏对象
+    enemies.clear();
+    playerBullets.clear();
+    enemyBullets.clear();
+    explosions.clear();
+    
+    // 重置游戏状态
+    score = 0;
+    enemySpawnTimer = 0.0f;
+    waveTimer = 0.0f;
+    currentWave = 0;
+    enemiesInWave = 0;
+    spawnInterval = 1.0f;
+    backgroundY = 0.0f;
+    
+    // 创建新的玩家
+    player = std::make_unique<Player>(300, 900, selectedPlane);
+    
+    // 切换到游戏状态
+    currentState = GameState::PLAYING;
+}
+
+void Game::drawWaveProgress(sf::RenderWindow& window) {
+    if (currentState != GameState::PLAYING) return;
+    
+    // 波次文字
+    waveText.setString("Wave " + std::to_string(currentWave + 1));
+    window.draw(waveText);
+    
+    // 进度条背景
+    sf::RectangleShape progressBg(sf::Vector2f(200, 20));
+    progressBg.setPosition(200, 40);
+    progressBg.setFillColor(sf::Color(50, 50, 50, 200));
+    progressBg.setOutlineColor(sf::Color(100, 100, 100));
+    progressBg.setOutlineThickness(2.0f);
+    window.draw(progressBg);
+    
+    // 进度条填充
+    float progress = waveTimer / 10.0f; // 10秒一波
+    sf::RectangleShape progressFill(sf::Vector2f(200 * progress, 20));
+    progressFill.setPosition(200, 40);
+    
+    // 渐变色彩：从绿色到黄色到红色
+    sf::Color fillColor;
+    if (progress < 0.5f) {
+        fillColor = sf::Color(0, 255, 0); // 绿色
+    } else if (progress < 0.8f) {
+        fillColor = sf::Color(255, 255, 0); // 黄色
+    } else {
+        fillColor = sf::Color(255, 100, 0); // 橙色
+    }
+    progressFill.setFillColor(fillColor);
+    window.draw(progressFill);
+    
+    // 波次即将结束时的闪烁效果
+    if (progress > 0.9f && static_cast<int>(waveTimer * 4) % 2 == 0) {
+        progressFill.setFillColor(sf::Color(255, 50, 50)); // 红色闪烁
+        window.draw(progressFill);
+    }
+    
+    // 显示剩余时间
+    int remainingTime = static_cast<int>(10.0f - waveTimer);
+    sf::Text timeText;
+    timeText.setFont(font);
+    timeText.setString(std::to_string(remainingTime) + "s");
+    timeText.setCharacterSize(16);
+    timeText.setFillColor(sf::Color::White);
+    timeText.setPosition(410, 42);
+    window.draw(timeText);
+}

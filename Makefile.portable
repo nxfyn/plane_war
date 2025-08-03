@@ -1,0 +1,34 @@
+CXX = g++
+CXXFLAGS = -std=c++17 -Wall -O2
+# 半静态链接 - 只静态链接SFML，系统库动态链接
+LDFLAGS = -Wl,-Bstatic -lsfml-graphics-s -lsfml-window-s -lsfml-system-s -lsfml-audio-s \
+          -Wl,-Bdynamic -lfreetype -lGL -lX11 -lXrandr -ludev -lopenal -lvorbisfile \
+          -lvorbis -logg -lFLAC -pthread -ldl -lm
+
+SRCS = src/main.cpp src/Game.cpp src/Player.cpp src/Enemy.cpp src/Bullet.cpp
+OBJS = $(SRCS:.cpp=.o)
+TARGET = plane_war_portable
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CXX) $(OBJS) -o $(TARGET) $(LDFLAGS)
+	strip $(TARGET)
+	@echo "Portable binary created: $(TARGET)"
+	@echo "This binary includes SFML but requires basic system libraries"
+
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) -DSFML_STATIC -c $< -o $@
+
+clean:
+	rm -f $(OBJS) $(TARGET)
+
+# 创建发布包
+package: $(TARGET)
+	mkdir -p release/plane_war
+	cp $(TARGET) release/plane_war/
+	cp -r assets release/plane_war/
+	echo '#!/bin/bash\ncd "$$(dirname "$$0")"\n./$(TARGET)' > release/plane_war/run.sh
+	chmod +x release/plane_war/run.sh
+	cd release && tar -czf plane_war_linux.tar.gz plane_war/
+	@echo "Release package created: release/plane_war_linux.tar.gz"
