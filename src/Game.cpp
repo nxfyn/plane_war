@@ -17,7 +17,7 @@ Game::Game()
     menu = std::make_unique<Menu>(window);
     
     // 尝试加载系统字体
-    bool fontLoaded = false;
+    fontLoaded = false;
     // 优先尝试加载Noto Sans CJK
     fontLoaded = font.loadFromFile(PathUtils::getFontPath("NotoSansCJK"));
     // 如果失败，尝试加载Windows系统黑体
@@ -34,8 +34,6 @@ Game::Game()
     }
 
     if (fontLoaded) {
-        fontLoaded = true;
-        
         scoreText.setFont(font);
         scoreText.setCharacterSize(24);
         scoreText.setFillColor(sf::Color::White);
@@ -50,6 +48,8 @@ Game::Game()
         waveText.setCharacterSize(20);
         waveText.setFillColor(sf::Color::White);
         waveText.setPosition(250, 10);
+    } else {
+        std::cerr << "Failed to load any font! Text will not be displayed." << std::endl;
     }
     
     // 使用资源管理器加载背景图片
