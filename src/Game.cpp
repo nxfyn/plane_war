@@ -132,7 +132,7 @@ void Game::processEvents() {
                 if (enemyType != -1) {
                     // 在屏幕上方随机位置生成敌机
                     float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
-                    float spawnY = (enemyType == 6) ? 100 : -50; // Boss位置调整
+                    float spawnY = (enemyType == 6) ? -200 : -50; // Boss位置调整，设置在屏幕外
                     enemies.emplace_back(x, spawnY, enemyType);
                     std::cout << "生成敌机类型: " << enemyType << std::endl;
                 }

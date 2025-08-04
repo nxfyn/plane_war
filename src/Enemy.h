@@ -51,6 +51,8 @@ private:
     float recoilTimer = 0.0f; // For recoil effect
     int bulletCounter = 0; // Counter for bullets fired in a burst
     float burstCooldown = 0.0f; // Cooldown after firing a burst
+    bool movingRight; // For boss movement
+    bool reachedPosition; // For boss movement
     
     void drawHealthBar(sf::RenderWindow& window);
     void updateAnimation(float deltaTime);

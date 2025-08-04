@@ -145,6 +145,8 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             laserCooldown = 0.5f; // 初次激光射击延迟0.5秒
             bulletCounter = 0; // 初始化子弹计数器
             burstCooldown = 0.0f; // 初始化爆发冷却
+            movingRight = true; // 初始化移动方向
+            reachedPosition = false; // 初始化位置状态
             break;
     }
 }
@@ -162,22 +164,31 @@ void Enemy::update(float deltaTime) {
     }
     
     if (type == 6) {
-        // Boss敌机保持在屏幕上方左右移动
-        static bool movingRight = true;
+        // Boss敌机移动逻辑
+        // 使用实例变量而非静态变量
+        // bool movingRight = true;
+        // bool reachedPosition = false;
         sf::Vector2f pos = sprite.getPosition();
         
-        // 左右移动逻辑
-        if (movingRight) {
-            sprite.move(speed * deltaTime, 0);
-            if (pos.x > 550) movingRight = false;
+        if (!reachedPosition) {
+            // 从屏幕外移动到指定位置
+            if (pos.y < 150) {
+                // 缓慢向下移动
+                sprite.move(0, speed * deltaTime);
+            } else {
+                // 到达指定位置
+                sprite.setPosition(pos.x, 150);
+                reachedPosition = true;
+            }
         } else {
-            sprite.move(-speed * deltaTime, 0);
-            if (pos.x < 50) movingRight = true;
-        }
-        
-        // 保持位置在屏幕上方但更可见
-        if (pos.y > 300) {
-            sprite.setPosition(pos.x, 300);
+            // 左右移动逻辑
+            if (movingRight) {
+                sprite.move(speed * deltaTime, 0);
+                if (pos.x > 550) movingRight = false;
+            } else {
+                sprite.move(-speed * deltaTime, 0);
+                if (pos.x < 50) movingRight = true;
+            }
         }
     } else {
         // 其他敌机正常向下移动
