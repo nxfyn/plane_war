@@ -150,8 +150,9 @@ std::vector<Bullet> Enemy::shoot() {
     } else if (type == 4 && shootCooldown <= 0) {
         // 直升机：发射正常子弹
         sf::Vector2f pos = sprite.getPosition();
-        Bullet bullet(pos.x, pos.y + 20, 300.0f, false);
-        bullet.setBulletType("enemyBulletImg");  // 使用普通敌人子弹
+        // 从机头正中间发射子弹
+        Bullet bullet(pos.x, pos.y + 5, 300.0f, false);
+        bullet.setBulletType("M2");  // 使用M2.png子弹
         bullets.push_back(bullet);
         shootCooldown = fireRate; // 重置冷却时间
     }

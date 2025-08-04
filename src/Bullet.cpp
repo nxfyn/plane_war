@@ -98,8 +98,10 @@ void Bullet::setBulletType(const std::string& type) {
         sprite.setScale(.8f, .8f);  // 稍微放大拦截机子弹
     } else if (type == "M") {
         sprite.setTexture(rm.getTexture("assets/sprites/hhh/M.png"));
-        sprite.setScale(1.2f, 1.2f);  // 导弹飞艇的子弹
-        sprite.setRotation(90.0f); // 导弹初始朝下
+    } else if (type == "M2") {
+        sprite.setTexture(rm.getTexture("assets/sprites/hhh/M2.png"));
+        sprite.setScale(1.5f, 1.5f);  // 与其他敌人子弹保持一致的缩放
+        // 移除旋转，保持子弹原始方向
         lifetime = 4.5f; // 导弹存活4.5秒
         damage = 1;
     } else if (type == "particle") {
