@@ -209,7 +209,7 @@ void Game::update(float deltaTime) {
         
         // 测试：在第一波生成Boss
         float spawnY = -50; // 普通敌机初始Y坐标
-        if (currentWave % 10 == 0 && enemiesInWave == 0) {
+        if (currentWave % 10 == 0 ) {//&& enemiesInWave == 0 调试火蜂（使第一波次出现火蜂 快速可视）
             enemyType = 6; // Boss敌机
             spawnY = 100; // 调整Boss初始位置，使其更靠下显示
         } else if (currentWave < 3) {
@@ -217,24 +217,24 @@ void Game::update(float deltaTime) {
             enemyType = rand() % 2; // 0和1各50%概率
         } else if (currentWave < 6) {
             // 3-6波：出现轰炸机和直升机
-            if (roll < 25) {
+            if (roll < 20) {
                 enemyType = 2; // 轰炸机，25%概率
-            } else if (roll < 50){
+            } else if (roll < 40){
                 enemyType = 4; // 直升机，25%概率
-            }else if (roll < 75){
+            }else if (roll < 70){
                 enemyType = 1;//侦察机，25概率
             }else{
                 enemyType = 0;//运输机，25概率；
             }
         } else {
             // 6波之后：运输机、侦察机、轰炸机和导弹飞艇，每种概率相同
-            if (roll < 20) {
+            if (roll < 25) {
                 enemyType = 0; // 运输机，20%概率
-            } else if (roll < 40) {
+            } else if (roll < 50) {
                 enemyType = 1; // 侦察机，20%概率
-            } else if (roll < 60) {
+            } else if (roll < 70) {
                 enemyType = 2; // 轰炸机，20%概率
-            } else if(roll < 80){
+            } else if(roll < 85){
                 enemyType = 3; // 导弹飞艇，20%概率
             }else{
                 enemyType = 4;//直升机，20概率
