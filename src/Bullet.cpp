@@ -39,11 +39,8 @@ void Bullet::update(float deltaTime) {
     
     if (isMissile() && target) {
         updateMissile(deltaTime, target->getPosition());
-    } else if (bulletType == "laser") {
-        // 激光子弹使用速度向量
-        sprite.move(velocity.x * deltaTime, velocity.y * deltaTime);
-    } else if (bulletType == "M3") {
-        // 扩散子弹使用速度向量
+    } else if (bulletType == "laser" || bulletType == "M2" || bulletType == "M3") {
+        // 激光、直升机和扩散子弹使用速度向量
         sprite.move(velocity.x * deltaTime, velocity.y * deltaTime);
     } else {
         sprite.move(0, speedY * deltaTime);
@@ -108,7 +105,7 @@ void Bullet::setBulletType(const std::string& type) {
         sprite.setTexture(rm.getTexture("assets/sprites/hhh/M2.png"));
         sprite.setScale(1.5f, 1.5f);  // 与其他敌人子弹保持一致的缩放
         // 移除旋转，保持子弹原始方向
-        lifetime = 4.5f; // 导弹存活4.5秒
+        lifetime = 3.0f; // 导弹存活4.5秒
         damage = 1;
     } else if (type == "M3") {
         sprite.setTexture(rm.getTexture("assets/sprites/hhh/M3.png"));

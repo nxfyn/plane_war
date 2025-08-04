@@ -233,7 +233,7 @@ std::vector<Bullet> Enemy::shoot() {
         Bullet bullet(pos.x, pos.y + 20, 0.0f, false); // 调整发射位置
         bullet.setBulletType("M2");  // 使用M2.png子弹
         // 设置子弹速度向下
-        bullet.setVelocity(0.0f, 800.0f); // 加快激光子弹的飞行速度 // 增加子弹速度
+        bullet.setVelocity(0.0f, 300.0f);// 增加子弹速度
         bullets.push_back(bullet);
         shootCooldown = fireRate; // 重置冷却时间
     } else if (type == 6 && shootCooldown <= 0) {
@@ -258,8 +258,8 @@ std::vector<Bullet> Enemy::shoot() {
             float radAngle = angle * M_PI / 180.0f;
 
             // 计算速度分量
-            float speedX = std::sin(radAngle) * 200.0f;
-            float speedY = std::cos(radAngle) * 200.0f;
+            float speedX = std::sin(radAngle) * 300.0f;
+            float speedY = std::cos(radAngle) * 300.0f;
 
             // 创建子弹
             Bullet bullet(spreadPos.x, spreadPos.y, 0.0f, false);
@@ -296,7 +296,7 @@ std::vector<Bullet> Enemy::shootLaser() {
         bullet.setBulletType("laser"); // 使用激光类型
         bullet.setDamage(1); // 激光伤害更高
         // 设置激光子弹向下移动
-        bullet.setVelocity(0.0f, 400.0f);
+        bullet.setVelocity(0.0f, 800.0f);
         bullets.push_back(bullet);
         
         // 触发后坐力
@@ -315,7 +315,7 @@ std::vector<Bullet> Enemy::shootLaser() {
 void Enemy::updateAnimation(float deltaTime) {
     // 帧动画更新
     frameTimer += deltaTime;
-    if (frameTimer >= 0.1f) { // 每0.2秒切换一帧
+    if (frameTimer >= 0.1f) { // 每0.1秒切换一帧
         currentFrame = (currentFrame + 1) % 2;
         frameTimer = 0.0f;
     }
@@ -350,7 +350,7 @@ void Enemy::drawHealthBar(sf::RenderWindow& window) {
         float barHeight = 6.0f;
         float barY = pos.y - 60.0f; // Boss血条位置更高
         // 调整血条X坐标，使其更居中
-        float xOffset = type == 6 ? -50.0f : 0.0f; // Boss血条向左偏移10像素
+        float xOffset = type == 6 ? -40.0f : 0.0f; // Boss血条向左偏移10像素
         
         // 血条背景
         sf::RectangleShape background(sf::Vector2f(barWidth, barHeight));
