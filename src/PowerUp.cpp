@@ -2,28 +2,12 @@
 #include <iostream>
 #include <cmath>
 
-PowerUp::PowerUp(float x, float y, Type type) : type(type) {
+PowerUp::PowerUp(float x, float y, Type type) : type(type), lifetime(0.0f), maxLifetime(30.0f), expired(false) {
     // 使用资源管理器加载道具图片
     auto& rm = ResourceManager::getInstance();
 
-    // 根据道具类型设置不同的纹理
-    switch(type) {
-        case HEALTH:
-            sprite.setTexture(rm.getTexture("assets/sprites/hhh/health.png"));
-            break;
-        case DAMAGE:
-            sprite.setTexture(rm.getTexture("assets/sprites/hhh/damage.png"));
-            break;
-        case FIRE_RATE:
-            sprite.setTexture(rm.getTexture("assets/sprites/hhh/fire_rate.png"));
-            break;
-        case SHIELD:
-            sprite.setTexture(rm.getTexture("assets/sprites/hhh/shield.png"));
-            break;
-        case MULTI_SHOT:
-            sprite.setTexture(rm.getTexture("assets/sprites/hhh/multi_shot.png"));
-            break;
-    }
+    // 所有道具类型都使用Item.png作为纹理
+    sprite.setTexture(rm.getTexture("assets/sprites/hhh/Item.png"));
 
     sprite.setPosition(x, y);
 
@@ -31,22 +15,52 @@ PowerUp::PowerUp(float x, float y, Type type) : type(type) {
     sf::FloatRect bounds = sprite.getLocalBounds();
     sprite.setOrigin(bounds.width / 2, bounds.height / 2);
 
-    // 设置缩放
-    sprite.setScale(1.5f, 1.5f);
+    // 设置固定大小为40x40
+    sprite.setScale(40.0f / sprite.getLocalBounds().width, 40.0f / sprite.getLocalBounds().height);
 
-    // 根据道具类型设置不同的移动特性
-    velocity.x = 30.0f; // 横向速度
-    velocity.y = 50.0f; // 基础下落速度
+    // 随机选择向左或向右下方移动
+    float direction = (rand() % 2 == 0) ? 1.0f : -1.0f;
+    velocity.x = 45.0f * direction; // 横向速度，随机左右
+    velocity.y = 75.0f; // 基础下落速度
     rotationSpeed = 180.0f; // 旋转速度（度/秒）
 }
 
 void PowerUp::update(float deltaTime) {
-    // 获取当前位置
-    sf::Vector2f pos = sprite.getPosition();
+    // 更新生命周期
+    lifetime += deltaTime;
+    if (lifetime >= maxLifetime) {
+        expired = true;
+        return;
+    }
 
-    // 实现规则运动：正弦曲线横向移动 + 匀速下落
-    pos.x += velocity.x * deltaTime * std::cos(pos.y * 0.01f);
+    // 获取当前位置和边界
+    sf::Vector2f pos = sprite.getPosition();
+    sf::FloatRect bounds = getBounds();
+    float halfWidth = bounds.width / 2;
+    float halfHeight = bounds.height / 2;
+
+    // 移动道具
+    pos.x += velocity.x * deltaTime;
     pos.y += velocity.y * deltaTime;
+
+    // 检测屏幕边界碰撞并反弹（物理规律）
+    // 左右边界碰撞
+    if (pos.x - halfWidth < 0) {
+        pos.x = halfWidth;
+        velocity.x = -velocity.x; // 反弹
+    } else if (pos.x + halfWidth > 600) {
+        pos.x = 600 - halfWidth;
+        velocity.x = -velocity.x; // 反弹
+    }
+
+    // 上下边界碰撞
+    if (pos.y - halfHeight < 0) {
+        pos.y = halfHeight;
+        velocity.y = -velocity.y; // 反弹
+    } else if (pos.y + halfHeight > 1100) {
+        pos.y = 1100 - halfHeight;
+        velocity.y = -velocity.y; // 反弹
+    }
 
     // 旋转道具
     sprite.rotate(rotationSpeed * deltaTime);
@@ -65,4 +79,8 @@ sf::FloatRect PowerUp::getBounds() const {
 
 PowerUp::Type PowerUp::getType() const {
     return type;
+}
+
+bool PowerUp::isExpired() const {
+    return expired;
 }

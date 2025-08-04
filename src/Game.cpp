@@ -344,10 +344,13 @@ void Game::update(float deltaTime) {
         powerUp.update(deltaTime);
     }
 
-    // 移除屏幕外的道具
+    // 移除屏幕外或过期的道具
     powerUps.erase(
         std::remove_if(powerUps.begin(), powerUps.end(),
             [](const PowerUp& p) {
+                if (p.isExpired()) {
+                    return true;
+                }
                 sf::FloatRect bounds = p.getBounds();
                 // 检查是否在屏幕左侧、右侧、顶部或底部之外
                 return bounds.left + bounds.width < 0 ||  // 左侧之外

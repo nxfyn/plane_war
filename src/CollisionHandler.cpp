@@ -7,6 +7,8 @@
 // CollisionHandler::CollisionHandler(ParticleSystem& particleSystemRef) : particleSystem(particleSystemRef) {
 // }
 
+// 文件结束，删除所有冗余代码
+
 bool CollisionHandler::handleAllCollisions(
     std::vector<Bullet>& playerBullets,
     std::vector<Bullet>& enemyBullets,
@@ -54,10 +56,10 @@ void CollisionHandler::handlePlayerBulletCollisions(
                     // 15%概率生成道具
                     int randomChance = rand() % 100;
                     if (randomChance < 15) {
-                        // 随机选择道具类型
-                        PowerUp::Type powerUpType = static_cast<PowerUp::Type>(rand() % 5);
+                        // 只生成ITEM类型的道具
+                        PowerUp::Type powerUpType = PowerUp::ITEM;
                         powerUps.emplace_back(enemy.getPosition().x, enemy.getPosition().y, powerUpType);
-                        std::cout << "生成道具类型: " << powerUpType << std::endl;
+                        std::cout << "生成道具类型: ITEM" << std::endl;
                     }
                 }
             }
@@ -152,34 +154,70 @@ void CollisionHandler::handlePowerUpCollisions(
         return;
     }
 
-    for (auto& powerUp : powerUps) {
-        if (powerUp.getBounds().intersects(player->getBounds())) {
-            // 播放道具拾取音效
-            SoundManager::getInstance().playSound("powerup");
-            std::cout << "拾取道具类型: " << powerUp.getType() << std::endl;
+    // 使用erase-remove_if模式移除已拾取的道具
+    powerUps.erase(
+        std::remove_if(powerUps.begin(), powerUps.end(),
+            [&player](PowerUp& powerUp) {
+                if (powerUp.getBounds().intersects(player->getBounds())) {
+                    // 播放道具拾取音效
+                    SoundManager::getInstance().playSound("powerup");
+                    std::cout << "拾取道具类型: " << powerUp.getType() << std::endl;
 
-            // 标记道具为已拾取（通过移动到屏幕外）
-            powerUp = PowerUp(-100, -100, powerUp.getType());
+                    // 根据道具类型执行不同效果
+                    switch(powerUp.getType()) {
+                        case PowerUp::HEALTH:
+                            // 增加生命值效果
+                            break;
+                        case PowerUp::DAMAGE:
+                            // 增加伤害效果
+                            break;
+                        case PowerUp::FIRE_RATE:
+                            // 增加射速效果
+                            break;
+                        case PowerUp::SHIELD:
+                            // 获得护盾效果
+                            break;
+                        case PowerUp::MULTI_SHOT:
+                            // 多重射击效果
+                            break;
+                        case PowerUp::ITEM:
+                            // 随机道具效果
+                            std::cout << "拾取了随机道具!" << std::endl;
+                            // 从其他道具效果中随机选择一种
+                            int randomEffect = rand() % 5;
+                            switch(randomEffect) {
+                                case 0:
+                                    std::cout << "获得生命值加成!" << std::endl;
+                                    // 增加生命值效果
+                                    break;
+                                case 1:
+                                    std::cout << "获得伤害加成!" << std::endl;
+                                    // 增加伤害效果
+                                    break;
+                                case 2:
+                                    std::cout << "获得射速加成!" << std::endl;
+                                    // 增加射速效果
+                                    break;
+                                case 3:
+                                    std::cout << "获得护盾保护!" << std::endl;
+                                    // 获得护盾效果
+                                    break;
+                                case 4:
+                                    std::cout << "获得多重射击能力!" << std::endl;
+                                    // 多重射击效果
+                                    break;
+                            }
+                            break;
+                    }
 
-            // 这里只是基础框架，具体效果将在后续实现
-            // 根据道具类型执行不同效果
-            switch(powerUp.getType()) {
-                case PowerUp::HEALTH:
-                    // 增加生命值效果
-                    break;
-                case PowerUp::DAMAGE:
-                    // 增加伤害效果
-                    break;
-                case PowerUp::FIRE_RATE:
-                    // 增加射速效果
-                    break;
-                case PowerUp::SHIELD:
-                    // 获得护盾效果
-                    break;
-                case PowerUp::MULTI_SHOT:
-                    // 多重射击效果
-                    break;
+                    // 返回true表示需要移除该道具
+                    return true;
+                }
+                // 不需要移除
+                return false;
             }
-        }
-    }
+        ),
+        powerUps.end());
+
+        // 道具效果处理完毕，已通过erase-remove_if移除拾取的道具
 }
