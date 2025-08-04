@@ -19,8 +19,8 @@ Player::Player(float x, float y, PlaneType type) : planeType(type) {
         health = maxHealth;
         maxShield = 2;  // 护盾2格血
         shield = maxShield;
-        fireRate = 0.3f;  // 射速调慢一些
-        damage = 1;  // 伤害低
+        fireRate = 0.3f;  // 射速调整为0.5秒
+        damage = 1;  // 伤害调整为3
     } else {
         // 使用 Interceptors 目录下的拦截机图片
         sprite.setTexture(rm.getTexture("assets/sprites/Interceptors/interceptor_body.png"));
@@ -32,8 +32,8 @@ Player::Player(float x, float y, PlaneType type) : planeType(type) {
         health = maxHealth;
         maxShield = 0;  // 无护盾
         shield = 0;
-        fireRate = 0.25f;  // 射速稍慢
-        damage = 2;  // 伤害高
+        fireRate = 0.45f;  // 射速稍慢
+        damage = 3;  // 伤害高
     }
     
     sprite.setPosition(x, y);

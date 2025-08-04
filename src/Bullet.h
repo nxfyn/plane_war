@@ -21,6 +21,7 @@ public:
     bool isExpired() const { return lifetime <= 0; }
     bool isMissile() const { return bulletType == "M"; }
     int getDamage() const { return damage; }
+    void setDamage(int value) { damage = value; }
     std::string getBulletType() const { return bulletType; }
 
 private:

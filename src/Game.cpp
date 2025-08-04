@@ -150,6 +150,7 @@ void Game::update(float deltaTime) {
                 true
             );
             bullet1.setBulletType("enemyBulletImg");
+            bullet1.setDamage(player->getDamage());
             playerBullets.push_back(bullet1);
             
             Bullet bullet2(
@@ -159,6 +160,7 @@ void Game::update(float deltaTime) {
                 true
             );
             bullet2.setBulletType("enemyBulletImg");
+            bullet2.setDamage(player->getDamage());
             playerBullets.push_back(bullet2);
         } else {
             // 拦截机发射单行子弹 - 从右侧炮台发射
@@ -169,6 +171,7 @@ void Game::update(float deltaTime) {
                 true
             );
             bullet.setBulletType("lighting_charge");
+            bullet.setDamage(player->getDamage());
             playerBullets.push_back(bullet);
         }
         player->shootCooldown = player->getFireRate();
@@ -205,31 +208,31 @@ void Game::update(float deltaTime) {
         int roll = rand() % 100;
         
         if (currentWave < 3) {
-            // 前3波：主要是运输机和侦察机，少量导弹飞艇和直升机
-            if (roll < 10) {
-                enemyType = 3; // 10%导弹飞艇
-            } else if (roll < 20) {
-                enemyType = 4; // 10%直升机
-            } else {
-                enemyType = rand() % 2;
-            }
+            // 前3波：只出现运输机和侦察机
+            enemyType = rand() % 2; // 0和1各50%概率
         } else if (currentWave < 6) {
-            // 3-6波：加入轰炸机，稍多导弹飞艇和直升机
-            if (roll < 20) {
-                enemyType = 3; // 20%导弹飞艇
-            } else if (roll < 35) {
-                enemyType = 4; // 15%直升机
-            } else {
-                enemyType = rand() % 3;
+            // 3-6波：出现轰炸机和直升机
+            if (roll < 25) {
+                enemyType = 2; // 轰炸机，25%概率
+            } else if (roll < 50){
+                enemyType = 4; // 直升机，25%概率
+            }else if (roll < 75){
+                enemyType = 1;//侦察机，25概率
+            }else{
+                enemyType = 0;//运输机，25概率；
             }
         } else {
-            // 6波之后：更多导弹飞艇和直升机
-            if (roll < 30) {
-                enemyType = 3; // 30%导弹飞艇
-            } else if (roll < 50) {
-                enemyType = 4; // 20%直升机
-            } else {
-                enemyType = rand() % 3;
+            // 6波之后：运输机、侦察机、轰炸机和导弹飞艇，每种概率相同
+            if (roll < 20) {
+                enemyType = 0; // 运输机，20%概率
+            } else if (roll < 40) {
+                enemyType = 1; // 侦察机，20%概率
+            } else if (roll < 60) {
+                enemyType = 2; // 轰炸机，20%概率
+            } else if(roll < 80){
+                enemyType = 3; // 导弹飞艇，20%概率
+            }else{
+                enemyType = 4;//直升机，20概率
             }
         }
         
@@ -307,8 +310,7 @@ void Game::update(float deltaTime) {
     handleCollisions();
     
     if (fontLoaded) {
-        scoreText.setString("Score: " + std::to_string(score) + 
-                           "  Health: " + std::to_string(player->getHealth()));
+        scoreText.setString("Score: " + std::to_string(score));
     }
 }
 
@@ -318,7 +320,7 @@ void Game::handleCollisions() {
             if (!bullet.isHit() && !enemy.isDead() && 
                 bullet.getBounds().intersects(enemy.getBounds())) {
                 bullet.markHit();
-                enemy.takeDamage();
+                enemy.takeDamage(bullet.getDamage());
                 if (enemy.isDead()) {
                     score += enemy.getScore();
                     explosions.emplace_back(enemy.getPosition().x, enemy.getPosition().y, 0.8f);

@@ -15,7 +15,7 @@ public:
     sf::FloatRect getBounds() const { return sprite.getGlobalBounds(); }
     
     bool isOffScreen() const;
-    void takeDamage() { health--; }
+    void takeDamage(int damage = 1) { health -= damage; }
     bool isDead() const { return health <= 0; }
     
     int getScore() const { return scoreValue; }

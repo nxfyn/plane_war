@@ -100,7 +100,7 @@ void Bullet::setBulletType(const std::string& type) {
         sprite.setTexture(rm.getTexture("assets/sprites/hhh/M.png"));
         sprite.setScale(1.2f, 1.2f);  // 导弹飞艇的子弹
         sprite.setRotation(90.0f); // 导弹初始朝下
-        lifetime = 5.0f; // 导弹存活5秒
+        lifetime = 4.5f; // 导弹存活4.5秒
         damage = 1;
     } else if (type == "particle") {
         sprite.setTexture(rm.getTexture("assets/sprites/hhh/plasma_shot.png"));

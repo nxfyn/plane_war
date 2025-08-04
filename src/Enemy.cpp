@@ -50,7 +50,8 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
     // 根据敌机类型设置不同的缩放
     float scale = 1.0f;
     if (type == 0) scale = 1.2f;
-    else if (type == 3) scale = 1.0f; // 导弹飞艇缩小
+    else if (type ==2 ) scale = 1.4f;
+    else if (type == 3) scale = 1.2f; // 导弹飞艇缩小
     else if (type == 4) scale = 1.2f; // 直升机
     else if (type == 5) scale = 3.0f; // 子弹敌机放大
     sprite.setScale(scale, scale);
@@ -72,31 +73,32 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             scoreValue = 10;
             break;
         case 1:
-            speed = 300.0f;
-            health = 1;
-            maxHealth = 1;
+            speed = 350.0f;
+            health = 2;
+            maxHealth = 2;
             scoreValue = 20;
             break;
         case 2:
-            speed = 150.0f;
+            speed = 120.0f;
             health = 9;
             maxHealth = 9;
             scoreValue = 30;
             break;
         case 3: // 导弹飞艇
-            speed = 120.0f; // 较慢
+            speed = 150.0f; // 较慢
             health = 6;
             maxHealth = 6;
             scoreValue = 50;
-            fireRate = 3.0f; // 3秒射击一次
+            fireRate = 2.8f; // 3秒射击一次
+            shootCooldown = -0.8f; // 初次射击提前0.8秒
             break;
         case 4: // 直升机
             speed = 80.0f; // 很慢
-            health = 5;
-            maxHealth = 5;
+            health = 3;
+            maxHealth = 3;
             scoreValue = 40;
-            fireRate = 0.8f; // 0.8秒射击一次
-            shootCooldown = 0.2f; // 减少初始射击延迟
+            fireRate = 1.2f; // 0.8秒射击一次
+            shootCooldown = 1.5f; // 减少初始射击延迟
             break;
         case 5: // 子弹敌机（测试用）
             speed = 400.0f; // 快速
