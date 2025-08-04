@@ -117,15 +117,15 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             health = 6;
             maxHealth = 6;
             scoreValue = 50;
-            fireRate = 2.8f; // 3秒射击一次
-            shootCooldown = -0.8f; // 初次射击提前0.8秒
+            fireRate = 3.5f; // 3秒射击一次
+            shootCooldown = 2.0f; // 初次射击提前0.8秒
             break;
         case 4: // 直升机
-            speed = 80.0f; // 很慢
+            speed = 95.0f; // 很慢
             health = 3;
             maxHealth = 3;
             scoreValue = 40;
-            fireRate = 1.2f; // 0.8秒射击一次
+            fireRate = 2.5f; // 0.8秒射击一次
             shootCooldown = 1.5f; // 减少初始射击延迟
             break;
         case 5: // 子弹敌机（测试用）
@@ -282,8 +282,8 @@ std::vector<Bullet> Enemy::shoot(float deltaTime) {
                     shootCooldown = fireRate;
 
                     // 每发射15次后，停止1秒
-                    if (bulletCounter >= 12) {
-                        burstCooldown = 2.0f; // 停止1秒
+                    if (bulletCounter >= 15) {
+                        burstCooldown = 3.0f; // 停止3秒
                         bulletCounter = 0; // 重置计数器
                     }
                 }
@@ -358,14 +358,13 @@ void Enemy::updateRecoil(float deltaTime) {
 }
 
 void Enemy::drawHealthBar(sf::RenderWindow& window) {
-    if (type == 5) return; // 子弹敌机不显示血条
+    if (type != 6) return; // 只让Boss显示血条
     if (health < maxHealth && health > 0) {
         sf::Vector2f pos = sprite.getPosition();
-        float barWidth = type == 6 ? 100.0f : 40.0f; // Boss血条更宽
+        float barWidth = 100.0f; // Boss血条宽度
         float barHeight = 6.0f;
         float barY = pos.y - 60.0f; // Boss血条位置更高
-        // 调整血条X坐标，使其更居中
-        float xOffset = type == 6 ? -40.0f : 0.0f; // Boss血条向左偏移10像素
+        float xOffset = -40.0f; // Boss血条向左偏移
         
         // 血条背景
         sf::RectangleShape background(sf::Vector2f(barWidth, barHeight));
@@ -379,7 +378,7 @@ void Enemy::drawHealthBar(sf::RenderWindow& window) {
         float healthPercent = static_cast<float>(health) / maxHealth;
         sf::RectangleShape healthBar(sf::Vector2f(barWidth * healthPercent, barHeight));
         healthBar.setPosition(pos.x - barWidth/2 + xOffset, barY);
-        healthBar.setFillColor(type == 6 ? sf::Color(0, 255, 0) : sf::Color(255, 50, 50)); // Boss血条为绿色
+        healthBar.setFillColor(sf::Color(0, 255, 0)); // Boss血条为绿色
         window.draw(healthBar);
     }
 }
