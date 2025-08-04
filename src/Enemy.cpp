@@ -282,7 +282,7 @@ std::vector<Bullet> Enemy::shoot(float deltaTime) {
                     shootCooldown = fireRate;
 
                     // 每发射15次后，停止1秒
-                    if (bulletCounter >= 15) {
+                    if (bulletCounter >= 12) {//火蜂子弹数调整
                         burstCooldown = 3.0f; // 停止3秒
                         bulletCounter = 0; // 重置计数器
                     }

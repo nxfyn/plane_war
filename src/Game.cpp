@@ -94,7 +94,7 @@ void Game::processEvents() {
         if (event.type == sf::Event::Closed) {
             window.close();
         }
-        
+
         if (currentState == GameState::MENU || currentState == GameState::PLANE_SELECT) {
             menu->handleEvent(event);
         } else if (currentState == GameState::GAME_OVER) {
@@ -103,11 +103,53 @@ void Game::processEvents() {
                 currentState = GameState::MENU;
                 menu->reset();
             }
+        } else if (currentState == GameState::PLAYING) {
+            if (event.type == sf::Event::KeyPressed) {
+                // 按数字键生成对应类型的敌机
+                int enemyType = -1;
+                switch (event.key.code) {
+                    case sf::Keyboard::Num1:
+                        enemyType = 0; // 运输机
+                        break;
+                    case sf::Keyboard::Num2:
+                        enemyType = 1; // 侦察机
+                        break;
+                    case sf::Keyboard::Num3:
+                        enemyType = 2; // 轰炸机
+                        break;
+                    case sf::Keyboard::Num4:
+                        enemyType = 3; // 导弹飞艇
+                        break;
+                    case sf::Keyboard::Num5:
+                        enemyType = 4; // 直升机
+                        break;
+                    case sf::Keyboard::Num6:
+                        enemyType = 6; // Boss敌机
+                        break;
+                    default:
+                        break;
+                }
+                if (enemyType != -1) {
+                    // 在屏幕上方随机位置生成敌机
+                    float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
+                    float spawnY = (enemyType == 6) ? 100 : -50; // Boss位置调整
+                    enemies.emplace_back(x, spawnY, enemyType);
+                    std::cout << "生成敌机类型: " << enemyType << std::endl;
+                }
+            }
         }
     }
 }
 
 void Game::update(float deltaTime) {
+    // 更新随机数种子，确保每次生成的敌机位置不同
+    static bool seedInitialized = false;
+    if (!seedInitialized) {
+        srand(static_cast<unsigned int>(time(nullptr)));
+        seedInitialized = true;
+    }
+
+    
     if (currentState == GameState::MENU || currentState == GameState::PLANE_SELECT) {
         menu->update();
         if (menu->getNextState() == GameState::PLAYING) {

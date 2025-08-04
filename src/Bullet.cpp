@@ -124,7 +124,7 @@ void Bullet::setBulletType(const std::string& type) {
         sprite.setTexture(laserTexture);
         sprite.setScale(1.0f, 1.0f);
         damage = 2;
-        lifetime = -1.0f; // 激光子弹无生命周期限制
+        lifetime = 10.0f; // 激光子弹无生命周期限制
     }
     
     // 重新设置中心点
