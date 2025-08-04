@@ -310,7 +310,7 @@ void Game::update(float deltaTime) {
     
     enemyBullets.erase(
         std::remove_if(enemyBullets.begin(), enemyBullets.end(),
-            [](const Bullet& b) { return b.isOffScreen() || b.isHit(); }),
+            [](const Bullet& b) { return b.isOffScreen() || b.isHit() || b.isExpired(); }),
         enemyBullets.end()
     );
     

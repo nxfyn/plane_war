@@ -24,6 +24,7 @@ public:
     void setDamage(int value) { damage = value; }
     std::string getBulletType() const { return bulletType; }
     void setVelocity(float x, float y) { velocity.x = x; velocity.y = y; }
+    void setLifetime(float value) { lifetime = value; }
 
 private:
     sf::Sprite sprite;

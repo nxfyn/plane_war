@@ -222,67 +222,71 @@ std::vector<Bullet> Enemy::shoot(float deltaTime) {
     std::vector<Bullet> bullets;
     
     if (type == 3 && shootCooldown <= 0) {
-        sf::Vector2f pos = sprite.getPosition();
-        // 随机选择左侧或右侧导弹舱
-        bool leftSide = rand() % 2 == 0;
-        float xOffset = leftSide ? -25.0f : 25.0f;
-        Bullet bullet(pos.x + xOffset, pos.y + 10, 300.0f, false); // 从侧面稍微向前发射
-        bullet.setBulletType("M"); // 使用M.png子弹
-        bullets.push_back(bullet);
-        shootCooldown = fireRate;
-    } else if (type == 4 && shootCooldown <= 0) {
-        // 直升机：发射正常子弹
-        sf::Vector2f pos = sprite.getPosition();
-        // 从机头正中间发射子弹
-        Bullet bullet(pos.x, pos.y + 20, 0.0f, false); // 调整发射位置
-        bullet.setBulletType("M2");  // 使用M2.png子弹
-        // 设置子弹速度向下
-        bullet.setVelocity(0.0f, 300.0f);// 增加子弹速度
-        bullets.push_back(bullet);
-        shootCooldown = fireRate; // 重置冷却时间
-    } else if (type == 6) {
-            // 检查是否处于爆发冷却状态
-            if (burstCooldown > 0) {
-                burstCooldown -= deltaTime;
-            } else if (shootCooldown <= 0) {
-                // Boss敌机：从前端中间发射单颗随机角度子弹
-                sf::Vector2f pos = sprite.getPosition();
+            sf::Vector2f pos = sprite.getPosition();
+            // 随机选择左侧或右侧导弹舱
+            bool leftSide = rand() % 2 == 0;
+            float xOffset = leftSide ? -25.0f : 25.0f;
+            Bullet bullet(pos.x + xOffset, pos.y + 10, 300.0f, false); // 从侧面稍微向前发射
+            bullet.setBulletType("M"); // 使用M.png子弹
+            bullet.setLifetime(4.0f); // 设置导弹生命周期为4秒
+            bullets.push_back(bullet);
+            shootCooldown = fireRate;
+        } else if (type == 4 && shootCooldown <= 0) {
+            // 直升机：发射正常子弹
+            sf::Vector2f pos = sprite.getPosition();
+            // 从机头正中间发射子弹
+            Bullet bullet(pos.x, pos.y + 20, 0.0f, false); // 调整发射位置
+            bullet.setBulletType("M2");  // 使用M2.png子弹
+            // 设置子弹速度向下
+            bullet.setVelocity(0.0f, 300.0f);// 增加子弹速度
+            bullet.setLifetime(3.0f); // 设置直升机子弹生命周期为3秒
+            bullets.push_back(bullet);
+            shootCooldown = fireRate; // 重置冷却时间
+        } else if (type == 6) {
+                // 检查是否处于爆发冷却状态
+                if (burstCooldown > 0) {
+                    burstCooldown -= deltaTime;
+                } else if (shootCooldown <= 0) {
+                    // Boss敌机：从前端中间发射单颗随机角度子弹
+                    sf::Vector2f pos = sprite.getPosition();
 
-                // 从飞机前端中间位置发射（考虑2帧并排图片，调整X坐标）
-                sf::Vector2f spreadPos = pos;
-                float frameWidth = sprite.getTexture()->getSize().x / 2;
-                spreadPos.x -= frameWidth / 2 + 20; // 额外向左偏移5像素
-                spreadPos.y += 40; // 向下偏移30像素
+                    // 从飞机前端中间位置发射（考虑2帧并排图片，调整X坐标）
+                    sf::Vector2f spreadPos = pos;
+                    float frameWidth = sprite.getTexture()->getSize().x / 2;
+                    spreadPos.x -= frameWidth / 2 + 20; // 额外向左偏移5像素
+                    spreadPos.y += 40; // 向下偏移30像素
 
-                // 随机角度（-25到25度之间，增加了10度）
-                float randomAngle = (rand() % 51) - 25.0f; // 生成-25到25之间的随机角度
-                float radAngle = randomAngle * M_PI / 180.0f;
+                    // 随机角度（-25到25度之间，增加了10度）
+                    float randomAngle = (rand() % 51) - 25.0f; // 生成-25到25之间的随机角度
+                    float radAngle = randomAngle * M_PI / 180.0f;
 
-                // 计算速度分量
-                float speedX = std::sin(radAngle) * 350.0f;
-                float speedY = std::cos(radAngle) * 350.0f;
+                    // 计算速度分量
+                    float speedX = std::sin(radAngle) * 350.0f;
+                    float speedY = std::cos(radAngle) * 350.0f;
 
-                // 创建单颗子弹
-                Bullet bullet(spreadPos.x, spreadPos.y, 0.0f, false);
-                bullet.setBulletType("M3"); // 使用M3.png子弹
+                    // 创建单颗子弹
+                    Bullet bullet(spreadPos.x, spreadPos.y, 0.0f, false);
+                    bullet.setBulletType("M3"); // 使用M3.png子弹
 
-                // 设置子弹速度
-                bullet.setVelocity(speedX, speedY);
+                    // 设置子弹速度
+                    bullet.setVelocity(speedX, speedY);
+                    
+                    bullet.setLifetime(2.5f); // 设置Boss子弹生命周期为2.5秒
+                    
+                    bullets.push_back(bullet);
+                    
+                    // 增加子弹计数
+                    bulletCounter++;
+                    
+                    // 重置射击冷却
+                    shootCooldown = fireRate;
 
-                bullets.push_back(bullet);
-                
-                // 增加子弹计数
-                bulletCounter++;
-                
-                // 重置射击冷却
-                shootCooldown = fireRate;
-
-                // 每发射15次后，停止1秒
-                if (bulletCounter >= 12) {
-                    burstCooldown = 2.0f; // 停止1秒
-                    bulletCounter = 0; // 重置计数器
+                    // 每发射15次后，停止1秒
+                    if (bulletCounter >= 12) {
+                        burstCooldown = 2.0f; // 停止1秒
+                        bulletCounter = 0; // 重置计数器
+                    }
                 }
-            }
         }
     
     return bullets;
