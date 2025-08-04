@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 #include "Bullet.h"
+#include "ResourceManager.h"
 
 class Enemy {
 public:
@@ -22,22 +23,34 @@ public:
     int getHealth() const { return health; }
     int getMaxHealth() const { return maxHealth; }
     int getType() const { return type; }
-    bool canShoot() const { return type == 3 || type == 4; } // Missile airship and helicopter can shoot
+    bool canShoot() const { return type == 3 || type == 4 || type == 6; } // Missile airship, helicopter and boss can shoot
     float getShootCooldown() const { return shootCooldown; }
     std::vector<Bullet> shoot();
+    std::vector<Bullet> shootLaser();
 
 private:
     sf::Sprite sprite;
     sf::Sprite shadowSprite;
     sf::Sprite bladesSprite; // For helicopter blades
+    sf::Sprite leftTurretSprite; // For boss left turret
+    sf::Sprite rightTurretSprite; // For boss right turret
     int type;
     int health = 1;
     int maxHealth = 1;
     float speed = 200.0f;
     int scoreValue = 10;
     float shootCooldown = 0.0f;
+    float laserCooldown = 0.0f;
     float fireRate = 2.0f; // Seconds between shots
+    float laserFireRate = 1.0f; // Seconds between laser shots
     float bladeRotation = 0.0f; // For helicopter blade animation
+    int currentFrame = 0; // For boss animation
+    float frameTimer = 0.0f; // For boss animation
+    bool leftTurretActive = true; // For alternating turrets
+    float recoilAmount = 0.0f; // For recoil effect
+    float recoilTimer = 0.0f; // For recoil effect
     
     void drawHealthBar(sf::RenderWindow& window);
+    void updateAnimation(float deltaTime);
+    void updateRecoil(float deltaTime);
 };

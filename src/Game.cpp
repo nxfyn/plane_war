@@ -207,7 +207,12 @@ void Game::update(float deltaTime) {
         int enemyType = 0;
         int roll = rand() % 100;
         
-        if (currentWave < 3) {
+        // 测试：在第一波生成Boss
+        float spawnY = -50; // 普通敌机初始Y坐标
+        if (currentWave % 10 == 0 && enemiesInWave == 0) {
+            enemyType = 6; // Boss敌机
+            spawnY = 100; // 调整Boss初始位置，使其更靠下显示
+        } else if (currentWave < 3) {
             // 前3波：只出现运输机和侦察机
             enemyType = rand() % 2; // 0和1各50%概率
         } else if (currentWave < 6) {
@@ -236,7 +241,7 @@ void Game::update(float deltaTime) {
             }
         }
         
-        enemies.emplace_back(x, -50, enemyType);
+        enemies.emplace_back(x, spawnY, enemyType);
         enemiesInWave++;
         enemySpawnTimer = 0.0f;
     }
@@ -246,11 +251,14 @@ void Game::update(float deltaTime) {
         
         // 处理敌机射击
         if (enemy.canShoot()) {
+            // 普通子弹
             auto newBullets = enemy.shoot();
             // 只在真正发射了子弹时输出
             if (!newBullets.empty()) {
                 if (enemy.getType() == 4) {
                     std::cout << "Helicopter fired " << newBullets.size() << " bullets" << std::endl;
+                } else if (enemy.getType() == 6) {
+                    std::cout << "Boss fired spread bullets" << std::endl;
                 }
                 for (auto& bullet : newBullets) {
                     // 如果是导弹，设置目标
@@ -258,6 +266,17 @@ void Game::update(float deltaTime) {
                         bullet.setTarget(player.get());
                     }
                     enemyBullets.push_back(bullet);
+                }
+            }
+            
+            // Boss敌机的激光子弹
+            if (enemy.getType() == 6) {
+                auto laserBullets = enemy.shootLaser();
+                if (!laserBullets.empty()) {
+                    std::cout << "Boss fired laser" << std::endl;
+                    for (auto& bullet : laserBullets) {
+                        enemyBullets.push_back(bullet);
+                    }
                 }
             }
         }

@@ -39,6 +39,12 @@ void Bullet::update(float deltaTime) {
     
     if (isMissile() && target) {
         updateMissile(deltaTime, target->getPosition());
+    } else if (bulletType == "laser") {
+        // 激光子弹使用速度向量
+        sprite.move(velocity.x * deltaTime, velocity.y * deltaTime);
+    } else if (bulletType == "M3") {
+        // 扩散子弹使用速度向量
+        sprite.move(velocity.x * deltaTime, velocity.y * deltaTime);
     } else {
         sprite.move(0, speedY * deltaTime);
     }
@@ -104,6 +110,24 @@ void Bullet::setBulletType(const std::string& type) {
         // 移除旋转，保持子弹原始方向
         lifetime = 4.5f; // 导弹存活4.5秒
         damage = 1;
+    } else if (type == "M3") {
+        sprite.setTexture(rm.getTexture("assets/sprites/hhh/M3.png"));
+        sprite.setScale(1.5f, 1.5f);  // 适当缩放
+        damage = 1;
+    } else if (type == "laser") {
+        // 激光子弹使用红色矩形表示
+        // 使用静态纹理避免内存泄漏
+        static sf::Texture laserTexture;
+        if (!laserTexture.isRepeated()) {
+            laserTexture.create(4, 20); // 创建一个小纹理
+            sf::Image image;
+            image.create(4, 20, sf::Color::Red);
+            laserTexture.update(image);
+        }
+        sprite.setTexture(laserTexture);
+        sprite.setScale(1.0f, 1.0f);
+        damage = 2;
+        lifetime = 0.2f; // 激光子弹寿命很短，瞬时消失
     }
     
     // 重新设置中心点

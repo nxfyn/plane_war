@@ -1,6 +1,8 @@
+#define _USE_MATH_DEFINES
 #include "Enemy.h"
 #include "ResourceManager.h"
 #include <iostream>
+#include <cmath>
 
 Enemy::Enemy(float x, float y, int type) : type(type) {
     // 使用资源管理器加载敌机图片
@@ -32,6 +34,14 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             sprite.setTexture(rm.getTexture("assets/sprites/hhh/enemyBulletImg.png"));
             shadowSprite.setTexture(rm.getTexture("assets/sprites/hhh/enemyBulletImg.png"));
             break;
+        case 6: // Boss敌机
+            sprite.setTexture(rm.getTexture("assets/sprites/firebee/body.png"));
+            // 参照直升机阴影生成方式
+            shadowSprite.setTexture(rm.getTexture("assets/sprites/firebee/body.png"));
+            shadowSprite.setColor(sf::Color(30, 30, 30, 100)); // 淡黑色阴影
+            leftTurretSprite.setTexture(rm.getTexture("assets/sprites/firebee/small_laser_turret.png"));
+            rightTurretSprite.setTexture(rm.getTexture("assets/sprites/firebee/small_laser_turret.png"));
+            break;
         default:
             sprite.setTexture(rm.getTexture("assets/sprites/transport/dropship.png"));
             shadowSprite.setTexture(rm.getTexture("assets/sprites/transport/dropship_shadow.png"));
@@ -46,6 +56,16 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
     bounds = shadowSprite.getLocalBounds();
     shadowSprite.setOrigin(bounds.width / 2, bounds.height / 2);
     
+    // 设置炮塔中心点和位置（如果是Boss）
+    if (type == 6) { // Boss敌机
+        bounds = leftTurretSprite.getLocalBounds();
+        leftTurretSprite.setOrigin(bounds.width / 2, bounds.height / 2);
+        leftTurretSprite.setPosition(x - 55, y + 45);  // 调整炮塔位置：再扩大间隔4像素，左侧左移2像素
+            
+            bounds = rightTurretSprite.getLocalBounds();
+            rightTurretSprite.setOrigin(bounds.width / 2, bounds.height / 2);
+            rightTurretSprite.setPosition(x - 25, y + 45);  // 调整炮塔位置：再扩大间隔4像素，右侧右移2像素
+    }
     
     // 根据敌机类型设置不同的缩放
     float scale = 1.0f;
@@ -54,15 +74,21 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
     else if (type == 3) scale = 1.2f; // 导弹飞艇缩小
     else if (type == 4) scale = 1.2f; // 直升机
     else if (type == 5) scale = 3.0f; // 子弹敌机放大
+    else if (type == 6) scale = 2.0f; // Boss敌机放大
     sprite.setScale(scale, scale);
     shadowSprite.setScale(scale, scale);
     
+    if (type == 6) {
+        leftTurretSprite.setScale(2.5f, 2.5f);  // 进一步增大炮台尺寸
+        rightTurretSprite.setScale(2.5f, 2.5f);  // 进一步增大炮台尺寸
+    }
+    
     // 阴影透明度
     if (type == 4) {
-        // 直升机阴影设为深灰色
-        shadowSprite.setColor(sf::Color(60, 60, 60, 150));
+        // 直升机阴影设为淡黑色
+        shadowSprite.setColor(sf::Color(30, 30, 30, 100));
     } else {
-        shadowSprite.setColor(sf::Color(255, 255, 255, 100));
+        shadowSprite.setColor(sf::Color(30, 30, 30, 100)); // 淡黑色阴影
     }
     
     switch(type) {
@@ -106,26 +132,80 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             maxHealth = 1;
             scoreValue = 2; // 打爆子弹得2分
             break;
+        case 6: // Boss敌机
+            speed = 50.0f; // 非常慢
+            health = 99; // 高生命值
+            maxHealth = 99;
+            scoreValue = 500; // 高分值
+            fireRate = 2.0f; // 2秒发射一次扩散子弹
+            laserFireRate = 1.2f; // 减慢攻击间隔，0.7秒发射一次激光
+            shootCooldown = 1.0f; // 初次射击延迟1秒
+            laserCooldown = 0.5f; // 初次激光射击延迟0.5秒
+            break;
     }
 }
 
 void Enemy::update(float deltaTime) {
-    sprite.move(0, speed * deltaTime);
+    // 如果是Boss敌机，更新动画和后坐力
+    if (type == 6) {
+        updateAnimation(deltaTime);
+        updateRecoil(deltaTime);
+        
+        // 更新激光冷却
+        if (laserCooldown > 0) {
+            laserCooldown -= deltaTime;
+        }
+    }
+    
+    if (type == 6) {
+        // Boss敌机保持在屏幕上方左右移动
+        static bool movingRight = true;
+        sf::Vector2f pos = sprite.getPosition();
+        
+        // 左右移动逻辑
+        if (movingRight) {
+            sprite.move(speed * deltaTime, 0);
+            if (pos.x > 550) movingRight = false;
+        } else {
+            sprite.move(-speed * deltaTime, 0);
+            if (pos.x < 50) movingRight = true;
+        }
+        
+        // 保持位置在屏幕上方但更可见
+        if (pos.y > 300) {
+            sprite.setPosition(pos.x, 300);
+        }
+    } else {
+        // 其他敌机正常向下移动
+        sprite.move(0, speed * deltaTime);
+    }
+    
     sf::Vector2f pos = sprite.getPosition();
     shadowSprite.setPosition(pos.x + 15, pos.y + 15);  // 阴影偏移
     
     // 更新射击冷却
-    if ((type == 3 || type == 4) && shootCooldown > 0) {
+    if ((type == 3 || type == 4 || type == 6) && shootCooldown > 0) {
         shootCooldown -= deltaTime;
     }
     
+    // 更新炮塔位置（如果是Boss）
+    if (type == 6) {
+        leftTurretSprite.setPosition(pos.x - 55, pos.y + 45 + recoilAmount * (leftTurretActive ? -1 : 0));
+            rightTurretSprite.setPosition(pos.x - 25, pos.y + 45 + recoilAmount * (leftTurretActive ? 0 : -1));
+    }
 }
 
 void Enemy::draw(sf::RenderWindow& window) {
     // 先绘制阴影
     window.draw(shadowSprite);
     // 再绘制主体
+    // 如果是Boss，绘制炮塔
+    if (type == 6) {
+        window.draw(leftTurretSprite);
+        window.draw(rightTurretSprite);
+    }
     window.draw(sprite);
+
     // 绘制血条
     drawHealthBar(window);
 }
@@ -136,7 +216,6 @@ bool Enemy::isOffScreen() const {
 
 std::vector<Bullet> Enemy::shoot() {
     std::vector<Bullet> bullets;
-    
     
     if (type == 3 && shootCooldown <= 0) {
         sf::Vector2f pos = sprite.getPosition();
@@ -151,26 +230,131 @@ std::vector<Bullet> Enemy::shoot() {
         // 直升机：发射正常子弹
         sf::Vector2f pos = sprite.getPosition();
         // 从机头正中间发射子弹
-        Bullet bullet(pos.x, pos.y + 5, 300.0f, false);
+        Bullet bullet(pos.x, pos.y + 20, 0.0f, false); // 调整发射位置
         bullet.setBulletType("M2");  // 使用M2.png子弹
+        // 设置子弹速度向下
+        bullet.setVelocity(0.0f, 800.0f); // 加快激光子弹的飞行速度 // 增加子弹速度
         bullets.push_back(bullet);
+        shootCooldown = fireRate; // 重置冷却时间
+    } else if (type == 6 && shootCooldown <= 0) {
+        // Boss敌机：从前端中间发射扩散子弹
+        sf::Vector2f pos = sprite.getPosition();
+
+        // 创建5发扩散的子弹
+        const int bulletCount = 5;
+        const float spreadAngle = 30.0f; // 总扩散角度
+        const float baseAngle = 0.0f; // 基础角度（向下）
+
+        // 从飞机前端中间位置发射（考虑2帧并排图片，调整X坐标）
+        sf::Vector2f spreadPos = pos;
+        // 由于图片是2帧并排，机体中间需要向左偏移半帧宽度
+            float frameWidth = sprite.getTexture()->getSize().x / 2;
+            spreadPos.x -= frameWidth / 2 + 20; // 额外向左偏移5像素
+            spreadPos.y += 40; // 向下偏移30像素
+
+        for (int i = 0; i < bulletCount; i++) {
+            // 计算每发子弹的角度
+            float angle = baseAngle - spreadAngle/2 + (spreadAngle * i)/(bulletCount - 1);
+            float radAngle = angle * M_PI / 180.0f;
+
+            // 计算速度分量
+            float speedX = std::sin(radAngle) * 200.0f;
+            float speedY = std::cos(radAngle) * 200.0f;
+
+            // 创建子弹
+            Bullet bullet(spreadPos.x, spreadPos.y, 0.0f, false);
+            bullet.setBulletType("M3"); // 使用M3.png子弹
+
+            // 设置子弹速度
+            bullet.setVelocity(speedX, speedY);
+
+            bullets.push_back(bullet);
+        }
+        
         shootCooldown = fireRate; // 重置冷却时间
     }
     
     return bullets;
 }
 
+std::vector<Bullet> Enemy::shootLaser() {
+    std::vector<Bullet> bullets;
+    
+    if (type == 6 && laserCooldown <= 0) {
+        sf::Vector2f pos = sprite.getPosition();
+        
+        // 交替激活炮塔
+        sf::Vector2f turretPos;
+        if (leftTurretActive) {
+            turretPos = leftTurretSprite.getPosition();
+        } else {
+            turretPos = rightTurretSprite.getPosition();
+        }
+
+        // 创建激光子弹
+        Bullet bullet(turretPos.x, turretPos.y, 0.0f, false);
+        bullet.setBulletType("laser"); // 使用激光类型
+        bullet.setDamage(1); // 激光伤害更高
+        // 设置激光子弹向下移动
+        bullet.setVelocity(0.0f, 400.0f);
+        bullets.push_back(bullet);
+        
+        // 触发后坐力
+        recoilAmount = 5.0f;
+        recoilTimer = 0.2f;
+        
+        // 切换炮塔
+        leftTurretActive = !leftTurretActive;
+        
+        laserCooldown = laserFireRate; // 重置冷却时间
+    }
+    
+    return bullets;
+}
+
+void Enemy::updateAnimation(float deltaTime) {
+    // 帧动画更新
+    frameTimer += deltaTime;
+    if (frameTimer >= 0.1f) { // 每0.2秒切换一帧
+        currentFrame = (currentFrame + 1) % 2;
+        frameTimer = 0.0f;
+    }
+    
+    // 设置当前帧
+    sf::IntRect frameRect;
+    frameRect.width = sprite.getTexture()->getSize().x / 2;
+    frameRect.height = sprite.getTexture()->getSize().y;
+    frameRect.left = currentFrame * frameRect.width;
+    frameRect.top = 0;
+    sprite.setTextureRect(frameRect);
+    
+    // 同步更新阴影帧
+    shadowSprite.setTextureRect(frameRect);
+}
+
+void Enemy::updateRecoil(float deltaTime) {
+    if (recoilTimer > 0) {
+        recoilTimer -= deltaTime;
+        // 加快后坐力恢复速度
+            recoilAmount *= 0.95f;
+    } else {
+        recoilAmount = 0.0f;
+    }
+}
+
 void Enemy::drawHealthBar(sf::RenderWindow& window) {
     if (type == 5) return; // 子弹敌机不显示血条
     if (health < maxHealth && health > 0) {
         sf::Vector2f pos = sprite.getPosition();
-        float barWidth = 40.0f;
-        float barHeight = 4.0f;
-        float barY = pos.y - 40.0f;
+        float barWidth = type == 6 ? 100.0f : 40.0f; // Boss血条更宽
+        float barHeight = 6.0f;
+        float barY = pos.y - 60.0f; // Boss血条位置更高
+        // 调整血条X坐标，使其更居中
+        float xOffset = type == 6 ? -50.0f : 0.0f; // Boss血条向左偏移10像素
         
         // 血条背景
         sf::RectangleShape background(sf::Vector2f(barWidth, barHeight));
-        background.setPosition(pos.x - barWidth/2, barY);
+        background.setPosition(pos.x - barWidth/2 + xOffset, barY);
         background.setFillColor(sf::Color(50, 50, 50, 200));
         background.setOutlineColor(sf::Color::Black);
         background.setOutlineThickness(1.0f);
@@ -179,8 +363,8 @@ void Enemy::drawHealthBar(sf::RenderWindow& window) {
         // 血量
         float healthPercent = static_cast<float>(health) / maxHealth;
         sf::RectangleShape healthBar(sf::Vector2f(barWidth * healthPercent, barHeight));
-        healthBar.setPosition(pos.x - barWidth/2, barY);
-        healthBar.setFillColor(sf::Color(255, 50, 50));
+        healthBar.setPosition(pos.x - barWidth/2 + xOffset, barY);
+        healthBar.setFillColor(type == 6 ? sf::Color(0, 255, 0) : sf::Color(255, 50, 50)); // Boss血条为绿色
         window.draw(healthBar);
     }
 }
