@@ -209,7 +209,7 @@ void Game::update(float deltaTime) {
         
         // 测试：在第一波生成Boss
         float spawnY = -50; // 普通敌机初始Y坐标
-        if (currentWave % 10 == 0 ) {//&& enemiesInWave == 0 调试火蜂（使第一波次出现火蜂 快速可视）
+        if (currentWave > 0 && currentWave % 10 == 0 && enemiesInWave == 0) { // 从第10波开始，每10波出现一只Boss，作为该波次的第一只敌机
             enemyType = 6; // Boss敌机
             spawnY = 100; // 调整Boss初始位置，使其更靠下显示
         } else if (currentWave < 3) {
