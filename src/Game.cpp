@@ -10,7 +10,8 @@
 #include <map>
 
 Game::Game() 
-    : window(sf::VideoMode(600, 1100), "Plane War") {
+    : window(sf::VideoMode(600, 1100), "Plane War"),
+      collisionHandler(particleSystem) {
     
     window.setFramerateLimit(60);
     
@@ -337,6 +338,24 @@ void Game::update(float deltaTime) {
     }
     
     particleSystem.update(deltaTime);
+
+    // 更新道具
+    for (auto& powerUp : powerUps) {
+        powerUp.update(deltaTime);
+    }
+
+    // 移除屏幕外的道具
+    powerUps.erase(
+        std::remove_if(powerUps.begin(), powerUps.end(),
+            [](const PowerUp& p) {
+                sf::FloatRect bounds = p.getBounds();
+                // 检查是否在屏幕左侧、右侧、顶部或底部之外
+                return bounds.left + bounds.width < 0 ||  // 左侧之外
+                       bounds.left > 600 ||               // 右侧之外
+                       bounds.top + bounds.height < 0 ||  // 顶部之外
+                       bounds.top > 1100;                 // 底部之外
+            }),
+        powerUps.end());
     
     enemies.erase(
         std::remove_if(enemies.begin(), enemies.end(),
@@ -368,79 +387,26 @@ void Game::update(float deltaTime) {
         backgroundY = 0;
     }
     
-    handleCollisions();
+    bool gameOver = collisionHandler.handleAllCollisions(
+        playerBullets,
+        enemyBullets,
+        enemies,
+        player,
+        explosions,
+        powerUps,
+        score
+    );
+
+    if (currentState == GameState::PLAYING && gameOver) {
+        currentState = GameState::GAME_OVER;
+    }
     
     if (fontLoaded) {
         scoreText.setString("Score: " + std::to_string(score));
     }
 }
 
-void Game::handleCollisions() {
-    for (auto& bullet : playerBullets) {
-        for (auto& enemy : enemies) {
-            if (!bullet.isHit() && !enemy.isDead() && 
-                bullet.getBounds().intersects(enemy.getBounds())) {
-                bullet.markHit();
-                enemy.takeDamage(bullet.getDamage());
-                if (enemy.isDead()) {
-                    score += enemy.getScore();
-                    explosions.emplace_back(enemy.getPosition().x, enemy.getPosition().y, 0.8f);
-                    particleSystem.addExplosion(enemy.getPosition());  // 添加爆炸粒子
-                    SoundManager::getInstance().playSound("explosion");
-                }
-            }
-        }
-        
-        // 玩家子弹可以打爆导弹
-        for (auto& missile : enemyBullets) {
-            if (missile.isMissile() && !bullet.isHit() && !missile.isHit() &&
-                bullet.getBounds().intersects(missile.getBounds())) {
-                bullet.markHit();
-                missile.markHit();
-                explosions.emplace_back(missile.getBounds().left, missile.getBounds().top, 0.3f);
-                particleSystem.addExplosion(sf::Vector2f(missile.getBounds().left, missile.getBounds().top), 10);
-                score += 5; // 打爆导弹得分5分
-            }
-        }
-    }
-    
-    for (auto& bullet : enemyBullets) {
-        if (!bullet.isHit() && bullet.getBounds().intersects(player->getBounds())) {
-            bullet.markHit();
-            player->takeDamage();
-            SoundManager::getInstance().playSound("hit");
-            
-            // 检查玩家是否死亡
-            if (!player->isAlive()) {
-                // 在玩家位置创建大爆炸
-                explosions.emplace_back(player->getPosition().x, player->getPosition().y, 1.5f);
-                particleSystem.addExplosion(player->getPosition());  // 添加爆炸粒子
-                SoundManager::getInstance().playSound("explosion");
-                currentState = GameState::GAME_OVER;
-            }
-        }
-    }
-    
-    for (auto& enemy : enemies) {
-        if (enemy.getBounds().intersects(player->getBounds())) {
-            player->takeDamage();
-            enemy.takeDamage();
-            if (enemy.isDead()) {
-                explosions.emplace_back(enemy.getPosition().x, enemy.getPosition().y, 0.8f);
-                SoundManager::getInstance().playSound("explosion");
-            }
-            
-            // 检查玩家是否死亡
-            if (!player->isAlive()) {
-                // 在玩家位置创建大爆炸
-                explosions.emplace_back(player->getPosition().x, player->getPosition().y, 1.5f);
-                particleSystem.addExplosion(player->getPosition());  // 添加爆炸粒子
-                SoundManager::getInstance().playSound("explosion");
-                currentState = GameState::GAME_OVER;
-            }
-        }
-    }
-}
+// handleCollisions方法已迁移到CollisionHandler类中
 
 void Game::render() {
     if (currentState == GameState::MENU || currentState == GameState::PLANE_SELECT) {
@@ -479,6 +445,11 @@ void Game::render() {
     
     for (auto& explosion : explosions) {
         explosion.draw(window);
+    }
+
+    // 绘制道具
+    for (auto& powerUp : powerUps) {
+        powerUp.draw(window);
     }
     
     particleSystem.draw(window);

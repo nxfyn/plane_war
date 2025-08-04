@@ -36,6 +36,8 @@ set(SOURCES
     src/SoundManager.cpp
     src/Menu.cpp
     src/Particle.cpp
+    src/PowerUp.cpp
+    src/CollisionHandler.cpp
 )
 
 # Create executable

@@ -1,0 +1,59 @@
+#pragma once
+#include <vector>
+#include <memory>
+#include "Player.h"
+#include "Enemy.h"
+#include "Bullet.h"
+#include "Explosion.h"
+#include "PowerUp.h"
+#include "Particle.h"
+
+class CollisionHandler {
+public:
+    CollisionHandler(ParticleSystem& particleSystemRef) : particleSystem(particleSystemRef) {}
+
+    bool handleAllCollisions(
+        std::vector<Bullet>& playerBullets,
+        std::vector<Bullet>& enemyBullets,
+        std::vector<Enemy>& enemies,
+        std::unique_ptr<Player>& player,
+        std::vector<Explosion>& explosions,
+        std::vector<PowerUp>& powerUps,
+        int& score
+    );
+
+private:
+    ParticleSystem& particleSystem;  // 引用Game类中的粒子系统
+
+    void handlePlayerBulletCollisions(
+        std::vector<Bullet>& playerBullets,
+        std::vector<Enemy>& enemies,
+        std::vector<Explosion>& explosions,
+        int& score,
+        std::vector<PowerUp>& powerUps
+    );
+
+    void handleMissileCollisions(
+        std::vector<Bullet>& playerBullets,
+        std::vector<Bullet>& enemyBullets,
+        std::vector<Explosion>& explosions,
+        int& score
+    );
+
+    void handleEnemyBulletCollisions(
+        std::vector<Bullet>& enemyBullets,
+        std::unique_ptr<Player>& player,
+        std::vector<Explosion>& explosions
+    );
+
+    void handlePlayerEnemyCollisions(
+        std::vector<Enemy>& enemies,
+        std::unique_ptr<Player>& player,
+        std::vector<Explosion>& explosions
+    );
+
+    void handlePowerUpCollisions(
+        std::vector<PowerUp>& powerUps,
+        std::unique_ptr<Player>& player
+    );
+};

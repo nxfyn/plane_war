@@ -10,6 +10,8 @@
 #include "GameState.h"
 #include "Menu.h"
 #include "Particle.h"
+#include "PowerUp.h"
+#include "CollisionHandler.h"
 
 class Game {
 public:
@@ -32,6 +34,8 @@ private:
     std::vector<Bullet> enemyBullets;
     std::vector<Explosion> explosions;
     ParticleSystem particleSystem;
+    std::vector<PowerUp> powerUps;
+    CollisionHandler collisionHandler;
     
     float enemySpawnTimer = 0.0f;
     float waveTimer = 0.0f;
