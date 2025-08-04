@@ -139,7 +139,7 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             health = 99; // 高生命值
             maxHealth = 99;
             scoreValue = 500; // 高分值
-            fireRate = 0.1f; // 0.1秒发射一次扩散子弹
+            fireRate = 0.15f; // 0.1秒发射一次扩散子弹
             laserFireRate = 1.2f; // 减慢攻击间隔，0.7秒发射一次激光
             shootCooldown = 1.0f; // 初次射击延迟1秒
             laserCooldown = 0.5f; // 初次激光射击延迟0.5秒
