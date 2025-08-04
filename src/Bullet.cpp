@@ -104,10 +104,6 @@ void Bullet::setBulletType(const std::string& type) {
         // 移除旋转，保持子弹原始方向
         lifetime = 4.5f; // 导弹存活4.5秒
         damage = 1;
-    } else if (type == "particle") {
-        sprite.setTexture(rm.getTexture("assets/sprites/hhh/plasma_shot.png"));
-        sprite.setScale(2.0f, 2.0f);  // 放大直升机的粒子子弹
-        damage = 1;
     }
     
     // 重新设置中心点
