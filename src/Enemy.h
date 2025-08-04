@@ -25,7 +25,7 @@ public:
     int getType() const { return type; }
     bool canShoot() const { return type == 3 || type == 4 || type == 6; } // Missile airship, helicopter and boss can shoot
     float getShootCooldown() const { return shootCooldown; }
-    std::vector<Bullet> shoot();
+    std::vector<Bullet> shoot(float deltaTime);
     std::vector<Bullet> shootLaser();
 
 private:
@@ -49,6 +49,8 @@ private:
     bool leftTurretActive = true; // For alternating turrets
     float recoilAmount = 0.0f; // For recoil effect
     float recoilTimer = 0.0f; // For recoil effect
+    int bulletCounter = 0; // Counter for bullets fired in a burst
+    float burstCooldown = 0.0f; // Cooldown after firing a burst
     
     void drawHealthBar(sf::RenderWindow& window);
     void updateAnimation(float deltaTime);

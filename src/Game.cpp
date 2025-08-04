@@ -252,7 +252,7 @@ void Game::update(float deltaTime) {
         // 处理敌机射击
         if (enemy.canShoot()) {
             // 普通子弹
-            auto newBullets = enemy.shoot();
+            auto newBullets = enemy.shoot(deltaTime);
             // 只在真正发射了子弹时输出
             if (!newBullets.empty()) {
                 if (enemy.getType() == 4) {

@@ -3,6 +3,8 @@
 #include "ResourceManager.h"
 #include <iostream>
 #include <cmath>
+#include <cstdlib> // 用于rand()
+#include <ctime>   // 用于srand()
 
 Enemy::Enemy(float x, float y, int type) : type(type) {
     // 使用资源管理器加载敌机图片
@@ -137,10 +139,12 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             health = 99; // 高生命值
             maxHealth = 99;
             scoreValue = 500; // 高分值
-            fireRate = 2.0f; // 2秒发射一次扩散子弹
+            fireRate = 0.1f; // 0.1秒发射一次扩散子弹
             laserFireRate = 1.2f; // 减慢攻击间隔，0.7秒发射一次激光
             shootCooldown = 1.0f; // 初次射击延迟1秒
             laserCooldown = 0.5f; // 初次激光射击延迟0.5秒
+            bulletCounter = 0; // 初始化子弹计数器
+            burstCooldown = 0.0f; // 初始化爆发冷却
             break;
     }
 }
@@ -214,7 +218,7 @@ bool Enemy::isOffScreen() const {
     return sprite.getPosition().y > 1150;
 }
 
-std::vector<Bullet> Enemy::shoot() {
+std::vector<Bullet> Enemy::shoot(float deltaTime) {
     std::vector<Bullet> bullets;
     
     if (type == 3 && shootCooldown <= 0) {
@@ -236,43 +240,50 @@ std::vector<Bullet> Enemy::shoot() {
         bullet.setVelocity(0.0f, 300.0f);// 增加子弹速度
         bullets.push_back(bullet);
         shootCooldown = fireRate; // 重置冷却时间
-    } else if (type == 6 && shootCooldown <= 0) {
-        // Boss敌机：从前端中间发射扩散子弹
-        sf::Vector2f pos = sprite.getPosition();
+    } else if (type == 6) {
+            // 检查是否处于爆发冷却状态
+            if (burstCooldown > 0) {
+                burstCooldown -= deltaTime;
+            } else if (shootCooldown <= 0) {
+                // Boss敌机：从前端中间发射单颗随机角度子弹
+                sf::Vector2f pos = sprite.getPosition();
 
-        // 创建5发扩散的子弹
-        const int bulletCount = 5;
-        const float spreadAngle = 30.0f; // 总扩散角度
-        const float baseAngle = 0.0f; // 基础角度（向下）
+                // 从飞机前端中间位置发射（考虑2帧并排图片，调整X坐标）
+                sf::Vector2f spreadPos = pos;
+                float frameWidth = sprite.getTexture()->getSize().x / 2;
+                spreadPos.x -= frameWidth / 2 + 20; // 额外向左偏移5像素
+                spreadPos.y += 40; // 向下偏移30像素
 
-        // 从飞机前端中间位置发射（考虑2帧并排图片，调整X坐标）
-        sf::Vector2f spreadPos = pos;
-        // 由于图片是2帧并排，机体中间需要向左偏移半帧宽度
-            float frameWidth = sprite.getTexture()->getSize().x / 2;
-            spreadPos.x -= frameWidth / 2 + 20; // 额外向左偏移5像素
-            spreadPos.y += 40; // 向下偏移30像素
+                // 随机角度（-25到25度之间，增加了10度）
+                float randomAngle = (rand() % 51) - 25.0f; // 生成-25到25之间的随机角度
+                float radAngle = randomAngle * M_PI / 180.0f;
 
-        for (int i = 0; i < bulletCount; i++) {
-            // 计算每发子弹的角度
-            float angle = baseAngle - spreadAngle/2 + (spreadAngle * i)/(bulletCount - 1);
-            float radAngle = angle * M_PI / 180.0f;
+                // 计算速度分量
+                float speedX = std::sin(radAngle) * 350.0f;
+                float speedY = std::cos(radAngle) * 350.0f;
 
-            // 计算速度分量
-            float speedX = std::sin(radAngle) * 300.0f;
-            float speedY = std::cos(radAngle) * 300.0f;
+                // 创建单颗子弹
+                Bullet bullet(spreadPos.x, spreadPos.y, 0.0f, false);
+                bullet.setBulletType("M3"); // 使用M3.png子弹
 
-            // 创建子弹
-            Bullet bullet(spreadPos.x, spreadPos.y, 0.0f, false);
-            bullet.setBulletType("M3"); // 使用M3.png子弹
+                // 设置子弹速度
+                bullet.setVelocity(speedX, speedY);
 
-            // 设置子弹速度
-            bullet.setVelocity(speedX, speedY);
+                bullets.push_back(bullet);
+                
+                // 增加子弹计数
+                bulletCounter++;
+                
+                // 重置射击冷却
+                shootCooldown = fireRate;
 
-            bullets.push_back(bullet);
+                // 每发射15次后，停止1秒
+                if (bulletCounter >= 15) {
+                    burstCooldown = 2.0f; // 停止1秒
+                    bulletCounter = 0; // 重置计数器
+                }
+            }
         }
-        
-        shootCooldown = fireRate; // 重置冷却时间
-    }
     
     return bullets;
 }
@@ -294,7 +305,7 @@ std::vector<Bullet> Enemy::shootLaser() {
         // 创建激光子弹
         Bullet bullet(turretPos.x, turretPos.y, 0.0f, false);
         bullet.setBulletType("laser"); // 使用激光类型
-        bullet.setDamage(1); // 激光伤害更高
+        bullet.setDamage(1);
         // 设置激光子弹向下移动
         bullet.setVelocity(0.0f, 800.0f);
         bullets.push_back(bullet);
