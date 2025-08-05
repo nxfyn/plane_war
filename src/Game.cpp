@@ -135,7 +135,7 @@ void Game::processEvents() {
                     float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
                     float spawnY = (enemyType == 6) ? -200 : -50; // Boss位置调整，设置在屏幕外
                     enemies.emplace_back(x, spawnY, enemyType);
-                    std::cout << "生成敌机类型: " << enemyType << std::endl;
+                    std::cout << "Enemy type generated: " << enemyType << std::endl;
                 }
             }
         }
@@ -384,6 +384,13 @@ void Game::update(float deltaTime) {
         explosions.end()
     );
     
+    // 更新辅助机
+    for (auto& supportPlane : supportPlanes) {
+        if (supportPlane->isAlive()) {
+            supportPlane->update(deltaTime, *player);
+        }
+    }
+
     // 更新背景滚动
     backgroundY += 100 * deltaTime; // 背景滚动速度
     if (backgroundY > backgroundSprite.getGlobalBounds().height) {
@@ -397,7 +404,8 @@ void Game::update(float deltaTime) {
         player,
         explosions,
         powerUps,
-        score
+        score,
+        supportPlanes
     );
 
     if (currentState == GameState::PLAYING && gameOver) {
@@ -427,6 +435,13 @@ void Game::render() {
     
     if (currentState == GameState::PLAYING) {
         player->draw(window);
+
+        // 绘制辅助机
+        for (auto& supportPlane : supportPlanes) {
+            if (supportPlane->isAlive()) {
+                supportPlane->render(window);
+            }
+        }
     }
     
     for (auto& enemy : enemies) {

@@ -1,5 +1,6 @@
 #include "CollisionHandler.h"
 #include "SoundManager.h"
+#include "SupportPlane.h"
 #include <iostream>
 #include <random>
 
@@ -16,7 +17,8 @@ bool CollisionHandler::handleAllCollisions(
     std::unique_ptr<Player>& player,
     std::vector<Explosion>& explosions,
     std::vector<PowerUp>& powerUps,
-    int& score
+    int& score,
+    std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
 ) {
     bool gameOver = false;
 
@@ -24,7 +26,7 @@ bool CollisionHandler::handleAllCollisions(
     handleMissileCollisions(playerBullets, enemyBullets, explosions, score);
     handleEnemyBulletCollisions(enemyBullets, player, explosions);
     handlePlayerEnemyCollisions(enemies, player, explosions);
-    handlePowerUpCollisions(powerUps, player);
+    handlePowerUpCollisions(powerUps, player, supportPlanes);
 
     // 检查玩家是否存活
     if (player && !player->isAlive()) {
@@ -53,13 +55,13 @@ void CollisionHandler::handlePlayerBulletCollisions(
                     this->particleSystem.addExplosion(enemy.getPosition());  // 添加爆炸粒子
                     SoundManager::getInstance().playSound("explosion");
 
-                    // 15%概率生成道具
+                    // 20%概率生成道具
                     int randomChance = rand() % 100;
-                    if (randomChance < 15) {
-                        // 只生成ITEM类型的道具
-                        PowerUp::Type powerUpType = PowerUp::ITEM;
+                    if (randomChance < 20) {
+                        // 只生成辅助机道具
+                        PowerUp::Type powerUpType = PowerUp::SUPPORT_PLANE;
                         powerUps.emplace_back(enemy.getPosition().x, enemy.getPosition().y, powerUpType);
-                        std::cout << "生成道具类型: ITEM" << std::endl;
+                        std::cout << "生成道具类型: " << powerUpType << std::endl;
                     }
                 }
             }
@@ -148,7 +150,8 @@ void CollisionHandler::handlePlayerEnemyCollisions(
 
 void CollisionHandler::handlePowerUpCollisions(
     std::vector<PowerUp>& powerUps,
-    std::unique_ptr<Player>& player
+    std::unique_ptr<Player>& player,
+    std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
 ) {
     if (!player || !player->isAlive()) {
         return;
@@ -157,7 +160,7 @@ void CollisionHandler::handlePowerUpCollisions(
     // 使用erase-remove_if模式移除已拾取的道具
     powerUps.erase(
         std::remove_if(powerUps.begin(), powerUps.end(),
-            [&player](PowerUp& powerUp) {
+            [&player, &supportPlanes](PowerUp& powerUp) {
                 if (powerUp.getBounds().intersects(player->getBounds())) {
                     // 播放道具拾取音效
                     SoundManager::getInstance().playSound("powerup");
@@ -165,48 +168,39 @@ void CollisionHandler::handlePowerUpCollisions(
 
                     // 根据道具类型执行不同效果
                     switch(powerUp.getType()) {
-                        case PowerUp::HEALTH:
-                            // 增加生命值效果
-                            break;
-                        case PowerUp::DAMAGE:
-                            // 增加伤害效果
-                            break;
-                        case PowerUp::FIRE_RATE:
-                            // 增加射速效果
-                            break;
-                        case PowerUp::SHIELD:
-                            // 获得护盾效果
-                            break;
-                        case PowerUp::MULTI_SHOT:
-                            // 多重射击效果
-                            break;
-                        case PowerUp::ITEM:
-                            // 随机道具效果
-                            std::cout << "拾取了随机道具!" << std::endl;
-                            // 从其他道具效果中随机选择一种
-                            int randomEffect = rand() % 5;
-                            switch(randomEffect) {
-                                case 0:
-                                    std::cout << "获得生命值加成!" << std::endl;
-                                    // 增加生命值效果
-                                    break;
-                                case 1:
-                                    std::cout << "获得伤害加成!" << std::endl;
-                                    // 增加伤害效果
-                                    break;
-                                case 2:
-                                    std::cout << "获得射速加成!" << std::endl;
-                                    // 增加射速效果
-                                    break;
-                                case 3:
-                                    std::cout << "获得护盾保护!" << std::endl;
-                                    // 获得护盾效果
-                                    break;
-                                case 4:
-                                    std::cout << "获得多重射击能力!" << std::endl;
-                                    // 多重射击效果
-                                    break;
+                        case PowerUp::SUPPORT_PLANE: {
+                            // 生成辅助机效果
+                            std::cout << "获得辅助机!" << std::endl;
+                            // 在玩家两侧生成辅助机
+                            float playerX = player->getPosition().x;
+                            float playerY = player->getPosition().y;
+                            
+                            // 检查左侧是否已有辅助机
+                            bool hasLeftSupport = false;
+                            bool hasRightSupport = false;
+                            for (const auto& support : supportPlanes) {
+                                if (support->isAlive()) {
+                                    if (support->getBounds().left < playerX) {
+                                        hasLeftSupport = true;
+                                    } else {
+                                        hasRightSupport = true;
+                                    }
+                                }
                             }
+                            
+                            // 如果左侧没有辅助机，生成左侧辅助机
+                            if (!hasLeftSupport) {
+                                supportPlanes.push_back(std::make_unique<SupportPlane>(playerX - 60, playerY - 20, SupportPlane::Type::LEFT));
+                                std::cout << "生成左侧辅助机" << std::endl;
+                            }
+                            
+                            // 如果右侧没有辅助机，生成右侧辅助机
+                            if (!hasRightSupport) {
+                                supportPlanes.push_back(std::make_unique<SupportPlane>(playerX + 60, playerY - 20, SupportPlane::Type::RIGHT));
+                                std::cout << "生成右侧辅助机" << std::endl;
+                            }
+                            break;
+                        }
                             break;
                     }
 

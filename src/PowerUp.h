@@ -7,12 +7,7 @@
 class PowerUp {
 public:
     enum Type {
-        HEALTH,       // 增加生命值
-        DAMAGE,       // 增加伤害
-        FIRE_RATE,    // 增加射速
-        SHIELD,       // 获得护盾
-        MULTI_SHOT,   // 多重射击
-        ITEM          // 新道具
+        SUPPORT_PLANE // 生成辅助机
     };
 
     PowerUp(float x, float y, Type type);

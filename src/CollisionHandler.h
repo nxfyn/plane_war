@@ -7,6 +7,7 @@
 #include "Explosion.h"
 #include "PowerUp.h"
 #include "Particle.h"
+#include "SupportPlane.h"
 
 class CollisionHandler {
 public:
@@ -19,7 +20,8 @@ public:
         std::unique_ptr<Player>& player,
         std::vector<Explosion>& explosions,
         std::vector<PowerUp>& powerUps,
-        int& score
+        int& score,
+        std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
     );
 
 private:
@@ -54,6 +56,7 @@ private:
 
     void handlePowerUpCollisions(
         std::vector<PowerUp>& powerUps,
-        std::unique_ptr<Player>& player
+        std::unique_ptr<Player>& player,
+        std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
     );
 };

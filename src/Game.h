@@ -12,6 +12,7 @@
 #include "Particle.h"
 #include "PowerUp.h"
 #include "CollisionHandler.h"
+#include "SupportPlane.h"
 
 class Game {
 public:
@@ -29,6 +30,7 @@ private:
     sf::Clock clock;
     
     std::unique_ptr<Player> player;
+    std::vector<std::unique_ptr<SupportPlane>> supportPlanes;
     std::vector<Enemy> enemies;
     std::vector<Bullet> playerBullets;
     std::vector<Bullet> enemyBullets;

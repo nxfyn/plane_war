@@ -38,6 +38,7 @@ set(SOURCES
     src/Particle.cpp
     src/PowerUp.cpp
     src/CollisionHandler.cpp
+    src/SupportPlane.cpp
 )
 
 # Create executable
