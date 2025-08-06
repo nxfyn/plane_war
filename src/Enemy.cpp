@@ -31,6 +31,8 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
             sprite.setTexture(rm.getTexture("assets/sprites/helicopter/helicopter.png"));
             // 直升机没有阴影图片，使用主体图片作为阴影
             shadowSprite.setTexture(rm.getTexture("assets/sprites/helicopter/helicopter.png"));
+            // 加载直升机螺旋桨纹理
+            bladesSprite.setTexture(rm.getTexture("assets/sprites/helicopter/helicopter_blades.png"));
             break;
         case 5: // 测试用子弹敌机
             sprite.setTexture(rm.getTexture("assets/sprites/hhh/enemyBulletImg.png"));
@@ -79,6 +81,14 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
     else if (type == 6) scale = 2.0f; // Boss敌机放大
     sprite.setScale(scale, scale);
     shadowSprite.setScale(scale, scale);
+    
+    // 设置直升机螺旋桨的缩放和中心点
+    if (type == 4) { // 直升机
+        bladesSprite.setScale(scale, scale);
+        // 设置螺旋桨中心点
+        bounds = bladesSprite.getLocalBounds();
+        bladesSprite.setOrigin(bounds.width / 2, bounds.height / 2);
+    }
     
     if (type == 6) {
         leftTurretSprite.setScale(2.5f, 2.5f);  // 进一步增大炮台尺寸
@@ -195,8 +205,22 @@ void Enemy::update(float deltaTime) {
         sprite.move(0, speed * deltaTime);
     }
     
+    // 直升机螺旋桨旋转动画
+    if (type == 4) {
+        bladeRotation += 360.0f * deltaTime; // 每秒旋转360度
+        if (bladeRotation >= 360.0f) {
+            bladeRotation -= 360.0f;
+        }
+        bladesSprite.setRotation(bladeRotation);
+    }
+    
     sf::Vector2f pos = sprite.getPosition();
     shadowSprite.setPosition(pos.x + 15, pos.y + 15);  // 阴影偏移
+    
+    // 更新直升机螺旋桨位置
+    if (type == 4) {
+        bladesSprite.setPosition(pos.x, pos.y - 5); // 螺旋桨位置稍微向上偏移
+    }
     
     // 更新射击冷却
     if ((type == 3 || type == 4 || type == 6) && shootCooldown > 0) {
@@ -214,12 +238,18 @@ void Enemy::draw(sf::RenderWindow& window) {
     // 先绘制阴影
     window.draw(shadowSprite);
     // 再绘制主体
+    window.draw(sprite);
+    
+    // 绘制直升机螺旋桨
+    if (type == 4) {
+        window.draw(bladesSprite);
+    }
+    
     // 如果是Boss，绘制炮塔
     if (type == 6) {
         window.draw(leftTurretSprite);
         window.draw(rightTurretSprite);
     }
-    window.draw(sprite);
 
     // 绘制血条
     drawHealthBar(window);
