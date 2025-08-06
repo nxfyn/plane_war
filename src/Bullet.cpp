@@ -125,6 +125,10 @@ void Bullet::setBulletType(const std::string& type) {
         sprite.setScale(1.0f, 1.0f);
         damage = 2;
         lifetime = 10.0f; // 激光子弹无生命周期限制
+    } else if (type == "lj_b") {
+        sprite.setTexture(rm.getTexture("assets/sprites/hhh/lj _b.png"));
+        sprite.setScale(1.0f, 1.0f);  // 使用原始大小以避免模糊
+        damage = 1;
     }
     
     // 重新设置中心点

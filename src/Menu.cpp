@@ -7,6 +7,22 @@ Menu::Menu(sf::RenderWindow& window) : window(window) {
     bool fontLoaded = false;
     // 优先尝试加载Noto Sans CJK
     fontLoaded = font.loadFromFile(PathUtils::getFontPath("NotoSansCJK"));
+    // 如果失败，尝试加载Droid Sans Fallback
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("DroidSansFallback"));
+    }
+    // 如果失败，尝试加载DejaVu Sans
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("DejaVuSans"));
+    }
+    // 如果失败，尝试加载Ubuntu
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("Ubuntu"));
+    }
+    // 如果失败，尝试加载Nimbus Sans
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("NimbusSans"));
+    }
     // 如果失败，尝试加载Windows系统黑体
     if (!fontLoaded) {
         fontLoaded = font.loadFromFile(PathUtils::getFontPath("SimHei"));

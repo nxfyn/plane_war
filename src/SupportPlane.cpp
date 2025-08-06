@@ -3,7 +3,7 @@
 #include "Bullet.h"
 #include "ResourceManager.h"
 
-SupportPlane::SupportPlane(float x, float y, Type type) : 
+SupportPlane::SupportPlane(float x, float y, Type type) :
     type(type), health(3), speed(200.0f), shootCooldown(0.0f), animationTimer(0.0f), currentFrame(0)
 {
     position.x = x;
@@ -11,6 +11,7 @@ SupportPlane::SupportPlane(float x, float y, Type type) :
     offsetDistance = 60.0f;  // 与玩家的偏移距离
 
     loadTexture();
+    createShadow();
 
     // 如果没有纹理，创建一个占位矩形
     if (!sprite.getTexture()) {
@@ -37,6 +38,12 @@ void SupportPlane::update(float deltaTime, const Player& player)
 
     // 更新位置
     sprite.setPosition(position);
+    
+    // 更新阴影位置（稍微偏移以产生阴影效果）
+    sf::Vector2f shadowPos = position;
+    shadowPos.x += 5;   // 阴影向右偏移
+    shadowPos.y += 10; // 阴影向下偏移
+    shadowSprite.setPosition(shadowPos);
 
     // 更新动画
     animationTimer += deltaTime;
@@ -49,6 +56,7 @@ void SupportPlane::update(float deltaTime, const Player& player)
             int frameWidth = sprite.getTexture()->getSize().x / MAX_FRAMES;
             int frameHeight = sprite.getTexture()->getSize().y;
             sprite.setTextureRect(sf::IntRect(currentFrame * frameWidth, 0, frameWidth, frameHeight));
+            shadowSprite.setTextureRect(sf::IntRect(currentFrame * frameWidth, 0, frameWidth, frameHeight));
         }
     }
 
@@ -57,7 +65,31 @@ void SupportPlane::update(float deltaTime, const Player& player)
 
 void SupportPlane::render(sf::RenderWindow& window)
 {
+    // 先绘制阴影
+    window.draw(shadowSprite);
+    // 再绘制僚机主体
     window.draw(sprite);
+}
+
+void SupportPlane::createShadow()
+{
+    // 创建一个与僚机相同大小的阴影纹理
+    if (texture.getSize().x > 0 && texture.getSize().y > 0) {
+        // 使用纯黑色作为阴影颜色
+        shadowSprite.setTexture(texture);
+        shadowSprite.setColor(sf::Color(0, 0, 0, 100)); // 黑色半透明
+        
+        // 设置初始帧
+        int frameWidth = texture.getSize().x / MAX_FRAMES;
+        int frameHeight = texture.getSize().y;
+        shadowSprite.setTextureRect(sf::IntRect(0, 0, frameWidth, frameHeight));
+    } else {
+        // 如果没有纹理，创建一个简单的阴影矩形
+        sf::Texture tempTexture;
+        tempTexture.create(32, 32);
+        shadowSprite.setTexture(tempTexture);
+        shadowSprite.setColor(sf::Color(0, 0, 0, 100)); // 黑色半透明
+    }
 }
 
 bool SupportPlane::isAlive() const
@@ -89,8 +121,9 @@ std::vector<Bullet> SupportPlane::shoot()
     if (shootCooldown <= 0 && isAlive()) {
         // 僚机射击逻辑，生成子弹
         sf::Vector2f pos = getPosition();
-        Bullet bullet(pos.x, pos.y - 20, -500.0f, true);  // 向上射击，设置为玩家子弹
-        bullet.setBulletType("enemyBulletImg");
+        // 将子弹发射位置向右移动10像素
+        Bullet bullet(pos.x + 10, pos.y - 20, -500.0f, true);  // 向上射击，设置为玩家子弹
+        bullet.setBulletType("lj_b");
         bullet.setDamage(1);
         bullet.setLifetime(2.0f);
         bullets.push_back(bullet);

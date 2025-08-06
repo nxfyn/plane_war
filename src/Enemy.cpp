@@ -307,7 +307,6 @@ std::vector<Bullet> Enemy::shootLaser() {
     std::vector<Bullet> bullets;
     
     if (type == 6 && laserCooldown <= 0) {
-        sf::Vector2f pos = sprite.getPosition();
         
         // 交替激活炮塔
         sf::Vector2f turretPos;

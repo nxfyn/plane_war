@@ -44,6 +44,14 @@ public:
         // Linux系统字体路径
         if (fontName == "NotoSansCJK") {
             return "/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc";
+        } else if (fontName == "DroidSansFallback") {
+            return "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf";
+        } else if (fontName == "DejaVuSans") {
+            return "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+        } else if (fontName == "Ubuntu") {
+            return "/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf";
+        } else if (fontName == "NimbusSans") {
+            return "/usr/share/fonts/opentype/urw-base35/NimbusSans-Regular.otf";
         } else if (fontName == "uming") {
             return "/usr/share/fonts/truetype/arphic/uming.ttc";
         } else {

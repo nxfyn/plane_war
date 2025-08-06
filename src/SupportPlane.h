@@ -23,6 +23,7 @@ private:
     Type type;
     sf::Sprite sprite;
     sf::Texture texture;  // 纹理对象
+    sf::Sprite shadowSprite;  // 阴影精灵
     sf::Vector2f position;
     int health;
     float speed;
@@ -36,4 +37,5 @@ private:
 
     // 加载纹理
     void loadTexture();
+    void createShadow();  // 创建阴影
 };

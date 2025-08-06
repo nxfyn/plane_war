@@ -95,7 +95,6 @@ void CollisionHandler::handleEnemyBulletCollisions(
     std::vector<Explosion>& explosions,
     std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
 ) {
-    bool gameOver = false;
     if (!player || !player->isAlive()) {
         return;
     }
@@ -128,7 +127,6 @@ void CollisionHandler::handleEnemyBulletCollisions(
                 explosions.emplace_back(player->getPosition().x, player->getPosition().y, 1.5f);
                 this->particleSystem.addExplosion(player->getPosition());  // 添加爆炸粒子
                 SoundManager::getInstance().playSound("explosion");
-                gameOver = true;
             }
         }
     }
@@ -139,7 +137,6 @@ void CollisionHandler::handlePlayerEnemyCollisions(
     std::unique_ptr<Player>& player,
     std::vector<Explosion>& explosions
 ) {
-    bool gameOver = false;
     if (!player || !player->isAlive()) {
         return;
     }
@@ -159,7 +156,6 @@ void CollisionHandler::handlePlayerEnemyCollisions(
                 explosions.emplace_back(player->getPosition().x, player->getPosition().y, 1.5f);
                 this->particleSystem.addExplosion(player->getPosition());  // 添加爆炸粒子
                 SoundManager::getInstance().playSound("explosion");
-                gameOver = true;
             }
         }
     }
