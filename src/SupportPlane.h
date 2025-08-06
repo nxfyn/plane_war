@@ -1,6 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include "Player.h"
+#include "Bullet.h"
 
 class SupportPlane {
 public:
@@ -14,6 +15,9 @@ public:
     void render(sf::RenderWindow& window);
     bool isAlive() const;    void takeDamage();
     sf::Rect<float> getBounds() const;
+    sf::Vector2f getPosition() const;
+    std::vector<Bullet> shoot();
+    void updateShootCooldown(float deltaTime);
 
 private:
     Type type;
@@ -23,6 +27,7 @@ private:
     int health;
     float speed;
     float offsetDistance;  // 与玩家的偏移距离
+    float shootCooldown;    // 射击冷却时间
 
     // 用于动画效果
     float animationTimer;

@@ -7,7 +7,7 @@ LDFLAGS_STATIC = -static -lsfml-graphics-s -lsfml-window-s -lsfml-system-s -lsfm
                  -lfreetype -lGL -lX11 -lXrandr -ludev -lopenal -lvorbisfile -lvorbis \
                  -logg -lFLAC -pthread
 
-SRCS = src/main.cpp src/Game.cpp src/Player.cpp src/Enemy.cpp src/Bullet.cpp src/Explosion.cpp src/SoundManager.cpp src/Menu.cpp src/Particle.cpp
+SRCS = src/main.cpp src/Game.cpp src/Player.cpp src/Enemy.cpp src/Bullet.cpp src/Explosion.cpp src/SoundManager.cpp src/Menu.cpp src/Particle.cpp src/PowerUp.cpp src/CollisionHandler.cpp src/SupportPlane.cpp
 OBJS = $(SRCS:.cpp=.o)
 TARGET = game
 TARGET_STATIC = plane_war_static

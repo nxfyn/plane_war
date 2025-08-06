@@ -24,7 +24,7 @@ bool CollisionHandler::handleAllCollisions(
 
     handlePlayerBulletCollisions(playerBullets, enemies, explosions, score, powerUps);
     handleMissileCollisions(playerBullets, enemyBullets, explosions, score);
-    handleEnemyBulletCollisions(enemyBullets, player, explosions);
+    handleEnemyBulletCollisions(enemyBullets, player, explosions, supportPlanes);
     handlePlayerEnemyCollisions(enemies, player, explosions);
     handlePowerUpCollisions(powerUps, player, supportPlanes);
 
@@ -92,11 +92,28 @@ void CollisionHandler::handleMissileCollisions(
 void CollisionHandler::handleEnemyBulletCollisions(
     std::vector<Bullet>& enemyBullets,
     std::unique_ptr<Player>& player,
-    std::vector<Explosion>& explosions
+    std::vector<Explosion>& explosions,
+    std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
 ) {
     bool gameOver = false;
     if (!player || !player->isAlive()) {
         return;
+    }
+
+    // 检查僚机碰撞
+    for (auto& support : supportPlanes) {
+        if (!support || !support->isAlive()) continue;
+        for (auto& bullet : enemyBullets) {
+            if (!bullet.isHit() && bullet.getBounds().intersects(support->getBounds())) {
+                bullet.markHit();
+                support->takeDamage();
+                if (!support->isAlive()) {
+                    explosions.emplace_back(support->getPosition().x, support->getPosition().y, 0.5f);
+                    this->particleSystem.addExplosion(support->getPosition());
+                    SoundManager::getInstance().playSound("explosion");
+                }
+            }
+        }
     }
 
     for (auto& bullet : enemyBullets) {

@@ -45,7 +45,8 @@ private:
     void handleEnemyBulletCollisions(
         std::vector<Bullet>& enemyBullets,
         std::unique_ptr<Player>& player,
-        std::vector<Explosion>& explosions
+        std::vector<Explosion>& explosions,
+        std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
     );
 
     void handlePlayerEnemyCollisions(
@@ -59,4 +60,5 @@ private:
         std::unique_ptr<Player>& player,
         std::vector<std::unique_ptr<SupportPlane>>& supportPlanes
     );
+
 };

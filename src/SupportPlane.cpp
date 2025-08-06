@@ -1,14 +1,15 @@
 #include "SupportPlane.h"
 #include <iostream>
+#include "Bullet.h"
+#include "ResourceManager.h"
 
 SupportPlane::SupportPlane(float x, float y, Type type) : 
-    type(type), health(3), speed(200.0f), animationTimer(0.0f), currentFrame(0)
+    type(type), health(3), speed(200.0f), shootCooldown(0.0f), animationTimer(0.0f), currentFrame(0)
 {
     position.x = x;
     position.y = y;
     offsetDistance = 60.0f;  // 与玩家的偏移距离
 
-    // 加载纹理（留空，由用户添加）
     loadTexture();
 
     // 如果没有纹理，创建一个占位矩形
@@ -50,6 +51,8 @@ void SupportPlane::update(float deltaTime, const Player& player)
             sprite.setTextureRect(sf::IntRect(currentFrame * frameWidth, 0, frameWidth, frameHeight));
         }
     }
+
+    updateShootCooldown(deltaTime);
 }
 
 void SupportPlane::render(sf::RenderWindow& window)
@@ -75,13 +78,42 @@ sf::Rect<float> SupportPlane::getBounds() const
     return sprite.getGlobalBounds();
 }
 
+sf::Vector2f SupportPlane::getPosition() const
+{
+    return position;
+}
+
+std::vector<Bullet> SupportPlane::shoot()
+{
+    std::vector<Bullet> bullets;
+    if (shootCooldown <= 0 && isAlive()) {
+        // 僚机射击逻辑，生成子弹
+        sf::Vector2f pos = getPosition();
+        Bullet bullet(pos.x, pos.y - 20, -500.0f, true);  // 向上射击，设置为玩家子弹
+        bullet.setBulletType("enemyBulletImg");
+        bullet.setDamage(1);
+        bullet.setLifetime(2.0f);
+        bullets.push_back(bullet);
+        
+        shootCooldown = 0.5f;  // 设置射击冷却时间
+    }
+    return bullets;
+}
+
+void SupportPlane::updateShootCooldown(float deltaTime)
+{
+    if (shootCooldown > 0) {
+        shootCooldown -= deltaTime;
+    }
+}
+
 void SupportPlane::loadTexture()
 {
     // 加载纹理
-    std::string texturePath = "assets/sprites/light_gunship/base.png";
-    
-    if (!texture.loadFromFile(texturePath)) {
-        std::cerr << "Failed to load support plane texture: " << texturePath << std::endl;
+    texture = ResourceManager::getInstance().getTexture("assets/sprites/light_gunship/base.png");
+    sprite.setTexture(texture);
+    if (texture.getSize().x == 0) {
+        std::cerr << "Failed to load support plane texture" << std::endl;
         // 创建一个占位矩形
         texture.create(32, 32);
         sprite.setColor(sf::Color::Blue);  // 设置为蓝色作为默认颜色
@@ -89,6 +121,7 @@ void SupportPlane::loadTexture()
         // 设置初始帧
         sprite.setTextureRect(sf::IntRect(0, 0, texture.getSize().x / MAX_FRAMES, texture.getSize().y));
     }
-    
-    sprite.setTexture(texture);
+
+    // 设置初始射击冷却
+    shootCooldown = 0.0f;
 }

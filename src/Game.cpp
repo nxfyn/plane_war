@@ -391,6 +391,14 @@ void Game::update(float deltaTime) {
         }
     }
 
+    // 处理僚机射击
+    for (auto& supportPlane : supportPlanes) {
+        if (supportPlane->isAlive()) {
+            auto supportBullets = supportPlane->shoot();
+            playerBullets.insert(playerBullets.end(), supportBullets.begin(), supportBullets.end());
+        }
+    }
+
     // 更新背景滚动
     backgroundY += 100 * deltaTime; // 背景滚动速度
     if (backgroundY > backgroundSprite.getGlobalBounds().height) {
