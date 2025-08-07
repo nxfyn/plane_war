@@ -400,6 +400,15 @@ void Game::update(float deltaTime) {
         explosions.end()
     );
     
+    // 清理已死亡的僚机
+    supportPlanes.erase(
+        std::remove_if(supportPlanes.begin(), supportPlanes.end(),
+            [](const std::unique_ptr<SupportPlane>& plane) {
+                return !plane || !plane->isAlive();
+            }),
+        supportPlanes.end()
+    );
+    
     // 更新辅助机
     for (auto& supportPlane : supportPlanes) {
         if (supportPlane->isAlive()) {
