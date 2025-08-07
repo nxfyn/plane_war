@@ -3,8 +3,9 @@
 #include "Bullet.h"
 #include "ResourceManager.h"
 
-SupportPlane::SupportPlane(float x, float y, Type type) :
-    type(type), health(3), speed(200.0f), shootCooldown(0.0f), animationTimer(0.0f), currentFrame(0)
+SupportPlane::SupportPlane(float x, float y, Type type, int index) :
+    type(type), health(3), speed(200.0f), shootCooldown(0.0f), animationTimer(0.0f), currentFrame(0),
+    index(index), angle(0.0f), radius(60.0f), rotationSpeed(2.0f)
 {
     position.x = x;
     position.y = y;
@@ -23,18 +24,22 @@ SupportPlane::SupportPlane(float x, float y, Type type) :
 
     // 设置初始位置
     sprite.setPosition(position);
+    
+    // 根据僚机索引设置初始角度
+    angle = index * 2.0f * M_PI / 5.0f;  // 假设最多5只僚机，均匀分布
 }
 
 void SupportPlane::update(float deltaTime, const Player& player)
 {
-    // 跟随玩家，保持偏移距离
+    // 围绕玩家旋转
     sf::Vector2f playerPos = player.getPosition();
-    if (type == Type::LEFT) {
-        position.x = playerPos.x - offsetDistance;
-    } else {
-        position.x = playerPos.x + offsetDistance;
-    }
-    position.y = playerPos.y - 20;  // 稍微在玩家上方
+    
+    // 更新旋转角度
+    angle += rotationSpeed * deltaTime;
+    
+    // 计算僚机位置
+    position.x = playerPos.x + radius * cos(angle);
+    position.y = playerPos.y + radius * sin(angle) - 20;  // 稍微在玩家上方
 
     // 更新位置
     sprite.setPosition(position);

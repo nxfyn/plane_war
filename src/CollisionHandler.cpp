@@ -184,33 +184,16 @@ void CollisionHandler::handlePowerUpCollisions(
                         case PowerUp::SUPPORT_PLANE: {
                             // 生成辅助机效果
                             std::cout << "获得辅助机!" << std::endl;
-                            // 在玩家两侧生成辅助机
-                            float playerX = player->getPosition().x;
-                            float playerY = player->getPosition().y;
-                            
-                            // 检查左侧是否已有辅助机
-                            bool hasLeftSupport = false;
-                            bool hasRightSupport = false;
-                            for (const auto& support : supportPlanes) {
-                                if (support->isAlive()) {
-                                    if (support->getBounds().left < playerX) {
-                                        hasLeftSupport = true;
-                                    } else {
-                                        hasRightSupport = true;
-                                    }
-                                }
-                            }
-                            
-                            // 如果左侧没有辅助机，生成左侧辅助机
-                            if (!hasLeftSupport) {
-                                supportPlanes.push_back(std::make_unique<SupportPlane>(playerX - 60, playerY - 20, SupportPlane::Type::LEFT));
-                                std::cout << "生成左侧辅助机" << std::endl;
-                            }
-                            
-                            // 如果右侧没有辅助机，生成右侧辅助机
-                            if (!hasRightSupport) {
-                                supportPlanes.push_back(std::make_unique<SupportPlane>(playerX + 60, playerY - 20, SupportPlane::Type::RIGHT));
-                                std::cout << "生成右侧辅助机" << std::endl;
+                            // 生成一只新的僚机，最多5只
+                            if (supportPlanes.size() < 5) {
+                                float playerX = player->getPosition().x;
+                                float playerY = player->getPosition().y;
+                                
+                                // 生成新的僚机，围绕玩家旋转
+                                supportPlanes.push_back(std::make_unique<SupportPlane>(playerX, playerY, SupportPlane::Type::LEFT, supportPlanes.size()));
+                                std::cout << "生成新的僚机，当前僚机数量: " << supportPlanes.size() << std::endl;
+                            } else {
+                                std::cout << "僚机数量已达上限5只!" << std::endl;
                             }
                             break;
                         }
