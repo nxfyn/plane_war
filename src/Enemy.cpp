@@ -294,16 +294,16 @@ std::vector<Bullet> Enemy::shoot(float deltaTime) {
                     // 从飞机前端中间位置发射（考虑2帧并排图片，调整X坐标）
                     sf::Vector2f spreadPos = pos;
                     float frameWidth = sprite.getTexture()->getSize().x / 2;
-                    spreadPos.x -= frameWidth / 2 + 20; // 额外向左偏移5像素
-                    spreadPos.y += 40; // 向下偏移30像素
+                    spreadPos.x -= frameWidth / 2 + 20; // 额外向左偏移20像素
+                    spreadPos.y += 40; // 向下偏移40像素
 
-                    // 随机角度（-25到25度之间，增加了10度）
+                    // 随机角度（-25到25度之间）
                     float randomAngle = (rand() % 51) - 25.0f; // 生成-25到25之间的随机角度
                     float radAngle = randomAngle * M_PI / 180.0f;
 
-                    // 计算速度分量
+                    // 计算速度分量（确保子弹向下移动）
                     float speedX = std::sin(radAngle) * 350.0f;
-                    float speedY = std::cos(radAngle) * 350.0f;
+                    float speedY = std::abs(std::cos(radAngle) * 350.0f); // 确保Y速度为正
 
                     // 创建单颗子弹
                     Bullet bullet(spreadPos.x, spreadPos.y, 0.0f, false);
@@ -315,6 +315,7 @@ std::vector<Bullet> Enemy::shoot(float deltaTime) {
                     bullet.setLifetime(2.5f); // 设置Boss子弹生命周期为2.5秒
                     
                     bullets.push_back(bullet);
+                    // std::cout << "Boss fired spread bullet: " << spreadPos.x << ", " << spreadPos.y << std::endl; // 调试输出
                     
                     // 增加子弹计数
                     bulletCounter++;
@@ -322,8 +323,8 @@ std::vector<Bullet> Enemy::shoot(float deltaTime) {
                     // 重置射击冷却
                     shootCooldown = fireRate;
 
-                    // 每发射15次后，停止1秒
-                    if (bulletCounter >= 12) {//火蜂子弹数调整
+                    // 每发射12次后，停止3秒
+                    if (bulletCounter >= 12) {
                         burstCooldown = 3.0f; // 停止3秒
                         bulletCounter = 0; // 重置计数器
                     }

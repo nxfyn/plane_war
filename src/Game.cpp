@@ -318,11 +318,11 @@ void Game::update(float deltaTime) {
             Bullet diagonalBullet1(
                 player->getPosition().x - 5,  // 稍微偏左
                 player->getPosition().y - 20,
-                -500.0f,
+                0.0f,
                 true
             );
             diagonalBullet1.setBulletType("enemyBulletImg");  // 使用与正常子弹相同的贴图
-            diagonalBullet1.setDamage(player->getDamage() / 2);  // 伤害减半
+            diagonalBullet1.setDamage(1);  // 设置伤害值为1
             diagonalBullet1.setVelocity(-100.0f, -500.0f);  // 左上方向
             playerBullets.push_back(diagonalBullet1);
             
@@ -330,11 +330,11 @@ void Game::update(float deltaTime) {
             Bullet diagonalBullet2(
                 player->getPosition().x + 5,  // 稍微偏右
                 player->getPosition().y - 20,
-                -500.0f,
+                0.0f,
                 true
             );
             diagonalBullet2.setBulletType("enemyBulletImg");  // 使用与正常子弹相同的贴图
-            diagonalBullet2.setDamage(player->getDamage() / 2);  // 伤害减半
+            diagonalBullet2.setDamage(1);  // 设置伤害值为1
             diagonalBullet2.setVelocity(100.0f, -500.0f);  // 右上方向
             playerBullets.push_back(diagonalBullet2);
         }
@@ -422,6 +422,7 @@ void Game::update(float deltaTime) {
             if (!newBullets.empty()) {
                 if (enemy.getType() == 4) {
                 } else if (enemy.getType() == 6) {
+                    std::cout << "Boss fired spread bullet" << std::endl; // 调试输出
                 }
                 for (auto& bullet : newBullets) {
                     // 如果是导弹，设置目标
