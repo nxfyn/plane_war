@@ -708,6 +708,12 @@ void Game::startNewGame(PlaneType selectedPlane) {
     enemiesInWave = 0;
     spawnInterval = 1.0f;
     backgroundY = 0.0f;
+    // 清除激活的道具效果
+    activeEffects.clear();
+    // 清除僚机
+    supportPlanes.clear();
+    
+    
     
     // 创建新的玩家
     player = std::make_unique<Player>(300, 900, selectedPlane);
