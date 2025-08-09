@@ -1,6 +1,7 @@
 #include "CollisionHandler.h"
 #include "SoundManager.h"
 #include "SupportPlane.h"
+#include "Game.h"
 #include <iostream>
 #include <random>
 
@@ -58,8 +59,29 @@ void CollisionHandler::handlePlayerBulletCollisions(
                     // 20%概率生成道具
                     int randomChance = rand() % 100;
                     if (randomChance < 20) {
-                        // 只生成辅助机道具
-                        PowerUp::Type powerUpType = PowerUp::SUPPORT_PLANE;
+                        // 随机生成不同类型的道具
+                        int powerUpTypeIndex = rand() % 5;  // 5种道具类型
+                        PowerUp::Type powerUpType;
+                        switch (powerUpTypeIndex) {
+                            case 0:
+                                powerUpType = PowerUp::SUPPORT_PLANE;
+                                break;
+                            case 1:
+                                powerUpType = PowerUp::FIRE_RATE_BOOST;
+                                break;
+                            case 2:
+                                powerUpType = PowerUp::MISSILE_BURST;
+                                break;
+                            case 3:
+                                powerUpType = PowerUp::BULLET_SPREAD;
+                                break;
+                            case 4:
+                                powerUpType = PowerUp::DIAGONAL_FIRE;
+                                break;
+                            default:
+                                powerUpType = PowerUp::SUPPORT_PLANE;  // 默认生成辅助机道具
+                                break;
+                        }
                         powerUps.emplace_back(enemy.getPosition().x, enemy.getPosition().y, powerUpType);
                         std::cout << "生成道具类型: " << powerUpType << std::endl;
                     }
@@ -173,7 +195,7 @@ void CollisionHandler::handlePowerUpCollisions(
     // 使用erase-remove_if模式移除已拾取的道具
     powerUps.erase(
         std::remove_if(powerUps.begin(), powerUps.end(),
-            [&player, &supportPlanes](PowerUp& powerUp) {
+            [this, &player, &supportPlanes](PowerUp& powerUp) {
                 if (powerUp.getBounds().intersects(player->getBounds())) {
                     // 播放道具拾取音效
                     SoundManager::getInstance().playSound("powerup");
@@ -197,7 +219,34 @@ void CollisionHandler::handlePowerUpCollisions(
                             }
                             break;
                         }
+                        
+                        case PowerUp::FIRE_RATE_BOOST: {
+                            // 射速翻倍效果
+                            std::cout << "获得射速翻倍道具!" << std::endl;
+                            game.applyPowerUpEffect(PowerUpEffect::FIRE_RATE_BOOST);
                             break;
+                        }
+                        
+                        case PowerUp::MISSILE_BURST: {
+                            // 发射跟踪导弹效果
+                            std::cout << "获得跟踪导弹道具!" << std::endl;
+                            game.applyPowerUpEffect(PowerUpEffect::MISSILE_BURST);
+                            break;
+                        }
+                        
+                        case PowerUp::BULLET_SPREAD: {
+                            // 子弹排数翻倍效果
+                            std::cout << "获得子弹排数翻倍道具!" << std::endl;
+                            game.applyPowerUpEffect(PowerUpEffect::BULLET_SPREAD);
+                            break;
+                        }
+                        
+                        case PowerUp::DIAGONAL_FIRE: {
+                            // 斜方向射击效果
+                            std::cout << "获得斜方向射击道具!" << std::endl;
+                            game.applyPowerUpEffect(PowerUpEffect::DIAGONAL_FIRE);
+                            break;
+                        }
                     }
 
                     // 返回true表示需要移除该道具

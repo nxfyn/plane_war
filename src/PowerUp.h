@@ -7,7 +7,11 @@
 class PowerUp {
 public:
     enum Type {
-        SUPPORT_PLANE // 生成辅助机
+        SUPPORT_PLANE,     // 生成辅助机
+        FIRE_RATE_BOOST,   // 射速翻倍
+        MISSILE_BURST,     // 发射跟踪导弹
+        BULLET_SPREAD,     // 子弹排数翻倍
+        DIAGONAL_FIRE      // 斜方向射击
     };
 
     PowerUp(float x, float y, Type type);

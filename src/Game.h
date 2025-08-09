@@ -14,11 +14,45 @@
 #include "CollisionHandler.h"
 #include "SupportPlane.h"
 
+// 道具效果枚举
+enum class PowerUpEffect {
+    NONE = 0,
+    FIRE_RATE_BOOST = 1,        // 射速翻倍
+    MISSILE_BURST = 2,          // 发射跟踪导弹
+    BULLET_SPREAD = 3,          // 子弹排数翻倍
+    DIAGONAL_FIRE = 4           // 斜方向射击
+};
+
+// 道具效果状态结构体
+struct PowerUpEffectState {
+    PowerUpEffect effect;
+    float duration;             // 剩余持续时间
+    float maxDuration;          // 最大持续时间
+};
+
 class Game {
 public:
     Game();
     void run();
 
+    // 道具效果管理函数
+    void updatePowerUpEffects(float deltaTime);
+    void applyPowerUpEffect(PowerUpEffect effect);
+    bool isEffectActive(PowerUpEffect effect) const;
+    float getFireRateMultiplier() const;
+    bool shouldFireSpread() const;
+    bool shouldFireDiagonal() const;
+    void fireMissileBurst();
+    
+    // 导弹发射队列
+    struct MissileLaunch {
+        float delay;
+        sf::Vector2f position;
+    };
+    std::vector<MissileLaunch> missileLaunchQueue;
+    void updateMissileLaunchQueue(float deltaTime);
+    void fireSingleMissile(const sf::Vector2f& position);
+    
 private:
     void processEvents();
     void update(float deltaTime);
@@ -38,6 +72,9 @@ private:
     ParticleSystem particleSystem;
     std::vector<PowerUp> powerUps;
     CollisionHandler collisionHandler;
+    
+    // 道具效果管理
+    std::vector<PowerUpEffectState> activeEffects;
     
     float enemySpawnTimer = 0.0f;
     float waveTimer = 0.0f;

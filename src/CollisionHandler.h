@@ -9,9 +9,12 @@
 #include "Particle.h"
 #include "SupportPlane.h"
 
+// 前向声明Game类
+class Game;
+
 class CollisionHandler {
 public:
-    CollisionHandler(ParticleSystem& particleSystemRef) : particleSystem(particleSystemRef) {}
+    CollisionHandler(ParticleSystem& particleSystemRef, Game& gameRef) : particleSystem(particleSystemRef), game(gameRef) {}
 
     bool handleAllCollisions(
         std::vector<Bullet>& playerBullets,
@@ -26,6 +29,7 @@ public:
 
 private:
     ParticleSystem& particleSystem;  // 引用Game类中的粒子系统
+    Game& game;  // 引用Game类
 
     void handlePlayerBulletCollisions(
         std::vector<Bullet>& playerBullets,

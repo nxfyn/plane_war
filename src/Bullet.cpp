@@ -39,10 +39,11 @@ void Bullet::update(float deltaTime) {
     
     if (isMissile() && target) {
         updateMissile(deltaTime, target->getPosition());
-    } else if (bulletType == "laser" || bulletType == "M2" || bulletType == "M3") {
-        // 激光、直升机和扩散子弹使用速度向量
+    } else if (velocity.x != 0 || velocity.y != 0) {
+        // 如果设置了自定义速度向量，则使用它
         sprite.move(velocity.x * deltaTime, velocity.y * deltaTime);
     } else {
+        // 否则使用默认的垂直移动
         sprite.move(0, speedY * deltaTime);
     }
 }

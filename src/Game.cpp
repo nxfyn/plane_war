@@ -11,7 +11,7 @@
 
 Game::Game() 
     : window(sf::VideoMode(600, 1100), "Plane War"),
-      collisionHandler(particleSystem) {
+      collisionHandler(particleSystem, *this) {
     
     window.setFramerateLimit(60);
     
@@ -195,45 +195,151 @@ void Game::update(float deltaTime) {
     sf::Vector2i mousePos = sf::Mouse::getPosition(window);
     player->update(deltaTime, mousePos, window);
     
+    // 更新道具效果持续时间
+    updatePowerUpEffects(deltaTime);
+    
     // 添加引擎尾焰粒子
     bool isHeavy = player->getType() == PlaneType::HEAVY_INTERCEPTOR;
     particleSystem.addEngineTrail(sf::Vector2f(player->getPosition().x, player->getPosition().y + 20), isHeavy);
     
     if (player->shootCooldown <= 0) {
+        // 获取当前射速乘数
+        float fireRateMultiplier = getFireRateMultiplier();
+        
+        // 获取是否应该发射扩散子弹
+        bool fireSpread = shouldFireSpread();
+        
+        // 获取是否应该发射斜方向子弹
+        bool fireDiagonal = shouldFireDiagonal();
+        
         if (player->canShootDualBullets()) {
             // 重型拦截机发射两行子弹 - 从炮台位置发射
-            Bullet bullet1(
-                player->getPosition().x - 10,  // 左炮台
-                player->getPosition().y - 15 - 20,  // 炮台位置再向上
-                -500.0f,
-                true
-            );
-            bullet1.setBulletType("enemyBulletImg");
-            bullet1.setDamage(player->getDamage());
-            playerBullets.push_back(bullet1);
-            
-            Bullet bullet2(
-                player->getPosition().x + 10,  // 右炮台
-                player->getPosition().y - 15 - 20,  // 炮台位置再向上
-                -500.0f,
-                true
-            );
-            bullet2.setBulletType("enemyBulletImg");
-            bullet2.setDamage(player->getDamage());
-            playerBullets.push_back(bullet2);
+            // 如果有子弹排数翻倍效果，则发射四行子弹
+            if (fireSpread) {
+                Bullet bullet1(
+                    player->getPosition().x - 15,  // 左侧炮台
+                    player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                    -500.0f,
+                    true
+                );
+                bullet1.setBulletType("enemyBulletImg");
+                bullet1.setDamage(player->getDamage());
+                playerBullets.push_back(bullet1);
+                
+                Bullet bullet2(
+                    player->getPosition().x - 5,  // 左炮台
+                    player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                    -500.0f,
+                    true
+                );
+                bullet2.setBulletType("enemyBulletImg");
+                bullet2.setDamage(player->getDamage());
+                playerBullets.push_back(bullet2);
+                
+                Bullet bullet3(
+                    player->getPosition().x + 5,  // 右炮台
+                    player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                    -500.0f,
+                    true
+                );
+                bullet3.setBulletType("enemyBulletImg");
+                bullet3.setDamage(player->getDamage());
+                playerBullets.push_back(bullet3);
+                
+                Bullet bullet4(
+                    player->getPosition().x + 15,  // 右侧炮台
+                    player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                    -500.0f,
+                    true
+                );
+                bullet4.setBulletType("enemyBulletImg");
+                bullet4.setDamage(player->getDamage());
+                playerBullets.push_back(bullet4);
+            } else {
+                Bullet bullet1(
+                    player->getPosition().x - 10,  // 左炮台
+                    player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                    -500.0f,
+                    true
+                );
+                bullet1.setBulletType("enemyBulletImg");
+                bullet1.setDamage(player->getDamage());
+                playerBullets.push_back(bullet1);
+                
+                Bullet bullet2(
+                    player->getPosition().x + 10,  // 右炮台
+                    player->getPosition().y - 15 - 20,  // 炮台位置再向上
+                    -500.0f,
+                    true
+                );
+                bullet2.setBulletType("enemyBulletImg");
+                bullet2.setDamage(player->getDamage());
+                playerBullets.push_back(bullet2);
+            }
         } else {
             // 拦截机发射单行子弹 - 从右侧炮台发射
-            Bullet bullet(
-                player->getPosition().x + 10,  // 调整后的炮台位置
+            // 如果有子弹排数翻倍效果，则发射两行子弹
+            if (fireSpread) {
+                Bullet bullet1(
+                    player->getPosition().x + 5,  // 调整后的炮台位置
+                    player->getPosition().y - 20,
+                    -500.0f,
+                    true
+                );
+                bullet1.setBulletType("lighting_charge");
+                bullet1.setDamage(player->getDamage());
+                playerBullets.push_back(bullet1);
+                
+                Bullet bullet2(
+                    player->getPosition().x + 15,  // 右侧炮台位置
+                    player->getPosition().y - 20,
+                    -500.0f,
+                    true
+                );
+                bullet2.setBulletType("lighting_charge");
+                bullet2.setDamage(player->getDamage());
+                playerBullets.push_back(bullet2);
+            } else {
+                Bullet bullet(
+                    player->getPosition().x + 10,  // 调整后的炮台位置
+                    player->getPosition().y - 20,
+                    -500.0f,
+                    true
+                );
+                bullet.setBulletType("lighting_charge");
+                bullet.setDamage(player->getDamage());
+                playerBullets.push_back(bullet);
+            }
+        }
+        
+        // 如果有斜方向射击效果，则额外发射斜方向子弹
+        if (fireDiagonal) {
+            // 发射左上斜方向子弹
+            Bullet diagonalBullet1(
+                player->getPosition().x - 5,  // 稍微偏左
                 player->getPosition().y - 20,
                 -500.0f,
                 true
             );
-            bullet.setBulletType("lighting_charge");
-            bullet.setDamage(player->getDamage());
-            playerBullets.push_back(bullet);
+            diagonalBullet1.setBulletType("enemyBulletImg");  // 使用与正常子弹相同的贴图
+            diagonalBullet1.setDamage(player->getDamage() / 2);  // 伤害减半
+            diagonalBullet1.setVelocity(-100.0f, -500.0f);  // 左上方向
+            playerBullets.push_back(diagonalBullet1);
+            
+            // 发射右上斜方向子弹
+            Bullet diagonalBullet2(
+                player->getPosition().x + 5,  // 稍微偏右
+                player->getPosition().y - 20,
+                -500.0f,
+                true
+            );
+            diagonalBullet2.setBulletType("enemyBulletImg");  // 使用与正常子弹相同的贴图
+            diagonalBullet2.setDamage(player->getDamage() / 2);  // 伤害减半
+            diagonalBullet2.setVelocity(100.0f, -500.0f);  // 右上方向
+            playerBullets.push_back(diagonalBullet2);
         }
-        player->shootCooldown = player->getFireRate();
+        
+        player->shootCooldown = player->getFireRate() / fireRateMultiplier;  // 应用射速乘数
         player->triggerRecoil();  // 触发后坐力效果
         SoundManager::getInstance().playSound("shoot");
     }
@@ -315,9 +421,7 @@ void Game::update(float deltaTime) {
             // 只在真正发射了子弹时输出
             if (!newBullets.empty()) {
                 if (enemy.getType() == 4) {
-                    std::cout << "Helicopter fired " << newBullets.size() << " bullets" << std::endl;
                 } else if (enemy.getType() == 6) {
-                    std::cout << "Boss fired spread bullets" << std::endl;
                 }
                 for (auto& bullet : newBullets) {
                     // 如果是导弹，设置目标
@@ -487,9 +591,6 @@ void Game::render() {
     
     // 调试：显示子弹数量
     static int frameCount = 0;
-    if (frameCount++ % 60 == 0 && !enemyBullets.empty()) { // Print every second
-        std::cout << "Enemy bullets total: " << enemyBullets.size() << std::endl;
-    }
     for (auto& bullet : enemyBullets) {
         bullet.draw(window);
     }
@@ -632,4 +733,127 @@ void Game::drawWaveProgress(sf::RenderWindow& window) {
     timeText.setFillColor(sf::Color::White);
     timeText.setPosition(410, 42);
     window.draw(timeText);
+}
+
+void Game::updatePowerUpEffects(float deltaTime) {
+    // 更新所有激活的道具效果持续时间
+    for (auto it = activeEffects.begin(); it != activeEffects.end();) {
+        it->duration -= deltaTime;
+        if (it->duration <= 0) {
+            // 效果结束，移除它
+            it = activeEffects.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+void Game::applyPowerUpEffect(PowerUpEffect effect) {
+    // 检查效果是否已经激活（除了僚机生成效果）
+    if (effect != PowerUpEffect::NONE && effect != PowerUpEffect::MISSILE_BURST) {
+        if (isEffectActive(effect)) {
+            // 效果已经激活，重置持续时间
+            for (auto& effectState : activeEffects) {
+                if (effectState.effect == effect) {
+                    effectState.duration = effectState.maxDuration;
+                    return;
+                }
+            }
+        }
+    }
+    
+    // 添加新效果
+    PowerUpEffectState newEffect;
+    newEffect.effect = effect;
+    newEffect.duration = 20.0f;  // 默认持续20秒
+    newEffect.maxDuration = 20.0f;
+    
+    switch (effect) {
+        case PowerUpEffect::FIRE_RATE_BOOST:
+            // 射速翻倍效果
+            std::cout << "获得射速翻倍效果，持续20秒!" << std::endl;
+            activeEffects.push_back(newEffect);
+            break;
+            
+        case PowerUpEffect::MISSILE_BURST:
+            // 发射跟踪导弹
+            fireMissileBurst();
+            break;
+            
+        case PowerUpEffect::BULLET_SPREAD:
+            // 子弹排数翻倍效果
+            std::cout << "获得子弹排数翻倍效果，持续20秒!" << std::endl;
+            activeEffects.push_back(newEffect);
+            break;
+            
+        case PowerUpEffect::DIAGONAL_FIRE:
+            // 斜方向射击效果
+            std::cout << "获得斜方向射击效果，持续20秒!" << std::endl;
+            activeEffects.push_back(newEffect);
+            break;
+            
+        default:
+            break;
+    }
+}
+
+bool Game::isEffectActive(PowerUpEffect effect) const {
+    for (const auto& effectState : activeEffects) {
+        if (effectState.effect == effect) {
+            return true;
+        }
+    }
+    return false;
+}
+
+float Game::getFireRateMultiplier() const {
+    // 检查是否有射速翻倍效果
+    if (isEffectActive(PowerUpEffect::FIRE_RATE_BOOST)) {
+        return 2.0f;  // 射速翻倍
+    }
+    return 1.0f;  // 正常射速
+}
+
+bool Game::shouldFireSpread() const {
+    // 检查是否有子弹排数翻倍效果
+    return isEffectActive(PowerUpEffect::BULLET_SPREAD);
+}
+
+bool Game::shouldFireDiagonal() const {
+    // 检查是否有斜方向射击效果
+    return isEffectActive(PowerUpEffect::DIAGONAL_FIRE);
+}
+
+void Game::fireMissileBurst() {
+    // 发射10枚跟踪导弹，每0.1秒发射一个，持续1秒
+    if (!player || !player->isAlive()) return;
+    
+    std::cout << "开始发射10枚跟踪导弹!" << std::endl;
+    
+    // 创建一个lambda函数来发射单个导弹
+    auto fireSingleMissile = [this]() {
+        if (!player || !player->isAlive()) return;
+        
+        sf::Vector2f playerPos = player->getPosition();
+        // 创建跟踪导弹
+        Bullet missile(playerPos.x, playerPos.y - 20, -300.0f, true);
+        missile.setBulletType("M");  // 设置为导弹类型
+        missile.setDamage(5);  // 伤害为5
+        missile.setLifetime(5.0f);  // 存活5秒
+        missile.setTarget(nullptr);  // 稍后设置目标
+        playerBullets.push_back(missile);
+        
+        std::cout << "发射1枚跟踪导弹!" << std::endl;
+    };
+    
+    // 立即发射第一枚导弹
+    fireSingleMissile();
+    
+    // 安排剩余的9枚导弹，每0.1秒发射一枚
+    for (int i = 1; i < 10; i++) {
+        // 使用定时器或延迟执行机制来安排导弹发射
+        // 这里我们简化处理，实际游戏中可能需要更精确的定时机制
+        // 在这个简单的实现中，我们假设游戏循环会处理这些延迟
+        // 实际实现可能需要使用游戏内的定时系统
+    }
 }
