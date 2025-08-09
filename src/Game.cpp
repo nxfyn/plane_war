@@ -122,36 +122,65 @@ void Game::processEvents() {
             }
         } else if (currentState == GameState::PLAYING) {
             if (event.type == sf::Event::KeyPressed) {
-                // 按数字键生成对应类型的敌机
-                int enemyType = -1;
-                switch (event.key.code) {
-                    case sf::Keyboard::Num1:
-                        enemyType = 0; // 运输机
-                        break;
-                    case sf::Keyboard::Num2:
-                        enemyType = 1; // 侦察机
-                        break;
-                    case sf::Keyboard::Num3:
-                        enemyType = 2; // 轰炸机
-                        break;
-                    case sf::Keyboard::Num4:
-                        enemyType = 3; // 导弹飞艇
-                        break;
-                    case sf::Keyboard::Num5:
-                        enemyType = 4; // 直升机
-                        break;
-                    case sf::Keyboard::Num6:
-                        enemyType = 6; // Boss敌机
-                        break;
-                    default:
-                        break;
-                }
-                if (enemyType != -1) {
-                    // 在屏幕上方随机位置生成敌机
-                    float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
-                    float spawnY = (enemyType == 6) ? -200 : -50; // Boss位置调整，设置在屏幕外
-                    enemies.emplace_back(x, spawnY, enemyType);
-                    std::cout << "Enemy type generated: " << enemyType << std::endl;
+                // 按数字键5生成道具
+                if (event.key.code == sf::Keyboard::Num5) {
+                    // 在屏幕中央生成一个随机类型的道具
+                    float x = 300.0f; // 屏幕中央x坐标
+                    float y = 550.0f; // 屏幕中央y坐标
+                    // 随机生成不同类型的道具
+                    int powerUpTypeIndex = rand() % 5;  // 5种道具类型
+                    PowerUp::Type powerUpType;
+                    switch (powerUpTypeIndex) {
+                        case 0:
+                            powerUpType = PowerUp::SUPPORT_PLANE;
+                            break;
+                        case 1:
+                            powerUpType = PowerUp::FIRE_RATE_BOOST;
+                            break;
+                        case 2:
+                            powerUpType = PowerUp::MISSILE_BURST;
+                            break;
+                        case 3:
+                            powerUpType = PowerUp::BULLET_SPREAD;
+                            break;
+                        case 4:
+                            powerUpType = PowerUp::DIAGONAL_FIRE;
+                            break;
+                        default:
+                            powerUpType = PowerUp::SUPPORT_PLANE;  // 默认生成辅助机道具
+                            break;
+                    }
+                    powerUps.emplace_back(x, y, powerUpType);
+                    std::cout << "生成道具类型: " << powerUpType << std::endl;
+                } else {
+                    // 按其他数字键生成对应类型的敌机
+                    int enemyType = -1;
+                    switch (event.key.code) {
+                        case sf::Keyboard::Num1:
+                            enemyType = 0; // 运输机
+                            break;
+                        case sf::Keyboard::Num2:
+                            enemyType = 1; // 侦察机
+                            break;
+                        case sf::Keyboard::Num3:
+                            enemyType = 2; // 轰炸机
+                            break;
+                        case sf::Keyboard::Num4:
+                            enemyType = 3; // 导弹飞艇
+                            break;
+                        case sf::Keyboard::Num6:
+                            enemyType = 6; // Boss敌机
+                            break;
+                        default:
+                            break;
+                    }
+                    if (enemyType != -1) {
+                        // 在屏幕上方随机位置生成敌机
+                        float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
+                        float spawnY = (enemyType == 6) ? -200 : -50; // Boss位置调整，设置在屏幕外
+                        enemies.emplace_back(x, spawnY, enemyType);
+                        std::cout << "Enemy type generated: " << enemyType << std::endl;
+                    }
                 }
             }
         }
