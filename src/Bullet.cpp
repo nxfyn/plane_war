@@ -1,6 +1,7 @@
 #include "Bullet.h"
 #include "ResourceManager.h"
 #include "Player.h"
+#include "Enemy.h"
 #include <iostream>
 #include <cmath>
 
@@ -37,14 +38,26 @@ void Bullet::update(float deltaTime) {
         lifetime -= deltaTime;
     }
     
-    if (isMissile() && target) {
-        updateMissile(deltaTime, target->getPosition());
+    if (isMissile() && (target || enemyTarget)) {
+        sf::Vector2f targetPos;
+        if (target) {
+            targetPos = target->getPosition();
+        } else if (enemyTarget) {
+            targetPos = enemyTarget->getPosition();
+        }
+        updateMissile(deltaTime, targetPos);
     } else if (velocity.x != 0 || velocity.y != 0) {
         // 如果设置了自定义速度向量，则使用它
         sprite.move(velocity.x * deltaTime, velocity.y * deltaTime);
     } else {
         // 否则使用默认的垂直移动
         sprite.move(0, speedY * deltaTime);
+    }
+    
+    // 如果需要保持初始旋转角度，则不进行其他旋转处理
+    if (keepInitialRotation) {
+        // 保持初始旋转角度，不进行其他处理
+        return;
     }
 }
 

@@ -217,7 +217,9 @@ void Game::update(float deltaTime) {
         return;
     }
     
+    // 检查玩家是否存活，如果不存活则设置游戏结束状态
     if (!player || !player->isAlive()) {
+        currentState = GameState::GAME_OVER;
         return;
     }
     
@@ -563,6 +565,8 @@ void Game::update(float deltaTime) {
     if (backgroundY > backgroundSprite.getGlobalBounds().height) {
         backgroundY = 0;
     }
+    // 更新导弹发射队列
+    updateMissileLaunchQueue(deltaTime);
     
     bool gameOver = collisionHandler.handleAllCollisions(
         playerBullets,
@@ -866,30 +870,92 @@ void Game::fireMissileBurst() {
     
     std::cout << "开始发射10枚跟踪导弹!" << std::endl;
     
-    // 创建一个lambda函数来发射单个导弹
-    auto fireSingleMissile = [this]() {
-        if (!player || !player->isAlive()) return;
-        
-        sf::Vector2f playerPos = player->getPosition();
-        // 创建跟踪导弹
-        Bullet missile(playerPos.x, playerPos.y - 20, -300.0f, true);
-        missile.setBulletType("M");  // 设置为导弹类型
-        missile.setDamage(5);  // 伤害为5
-        missile.setLifetime(5.0f);  // 存活5秒
-        missile.setTarget(nullptr);  // 稍后设置目标
-        playerBullets.push_back(missile);
-        
-        std::cout << "发射1枚跟踪导弹!" << std::endl;
-    };
-    
-    // 立即发射第一枚导弹
-    fireSingleMissile();
-    
-    // 安排剩余的9枚导弹，每0.1秒发射一枚
-    for (int i = 1; i < 10; i++) {
-        // 使用定时器或延迟执行机制来安排导弹发射
-        // 这里我们简化处理，实际游戏中可能需要更精确的定时机制
-        // 在这个简单的实现中，我们假设游戏循环会处理这些延迟
-        // 实际实现可能需要使用游戏内的定时系统
+    // 安排10枚导弹，每0.1秒发射一枚
+    for (int i = 0; i < 10; i++) {
+        MissileLaunch launch;
+        launch.delay = i * 0.1f;  // 每0.1秒发射一枚
+        missileLaunchQueue.push_back(launch);
     }
+}
+
+void Game::updateMissileLaunchQueue(float deltaTime) {
+    // 更新导弹发射队列
+    for (auto it = missileLaunchQueue.begin(); it != missileLaunchQueue.end();) {
+        it->delay -= deltaTime;
+        if (it->delay <= 0) {
+            // 发射导弹，使用玩家当前位置
+            if (player && player->isAlive()) {
+                sf::Vector2f playerPos = player->getPosition();
+                fireSingleMissile(playerPos);
+            }
+            // 移除已发射的导弹
+            it = missileLaunchQueue.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+void Game::fireSingleMissile(const sf::Vector2f& position) {
+    // 创建跟踪导弹
+    Bullet missile(position.x, position.y, -300.0f, true);
+    missile.setBulletType("M");  // 设置为导弹类型
+    missile.setDamage(5);  // 伤害为5
+    missile.setLifetime(5.0f);  // 存活5秒
+    
+    // 选择未被锁定的目标，优先选择y轴最大的敌人
+    Enemy* targetEnemy = nullptr;
+    float maxY = -10000.0f;  // 初始化为一个很小的值
+    
+    // 先收集所有未被锁定的敌人
+    std::vector<Enemy*> availableEnemies;
+    for (auto& enemy : enemies) {
+        if (!enemy.isDead() && !enemy.isOffScreen()) {
+            availableEnemies.push_back(&enemy);
+        }
+    }
+    
+    // 只有当有可用敌人时才检查锁定状态
+    if (!availableEnemies.empty()) {
+        // 检查哪些敌人已经被导弹锁定
+        for (const auto& bullet : playerBullets) {
+            if (bullet.isMissile()) {
+                Enemy* enemyTarget = bullet.getEnemyTarget();
+                if (enemyTarget) {
+                    // 从可用敌人列表中移除已被锁定的敌人
+                    auto it = std::find(availableEnemies.begin(), availableEnemies.end(), enemyTarget);
+                    if (it != availableEnemies.end()) {
+                        availableEnemies.erase(it);
+                    }
+                }
+            }
+        }
+        
+        // 在未被锁定的敌人中，选择y轴最大的敌人
+        for (auto* enemy : availableEnemies) {
+            sf::Vector2f enemyPos = enemy->getPosition();
+            if (enemyPos.y > maxY) {
+                maxY = enemyPos.y;
+                targetEnemy = enemy;
+            }
+        }
+    }
+    
+    // 如果找到了目标，则设置为目标
+    if (targetEnemy) {
+        missile.setTarget(targetEnemy);
+        std::cout << "导弹锁定目标: y=" << targetEnemy->getPosition().y << std::endl;
+    } else {
+        // 没有找到目标时，设置导弹直线向前飞行
+        // 设置正确的初始方向，避免导弹倒着飞
+        missile.setVelocity(0.0f, -300.0f);
+        // 设置导弹的初始旋转角度，使其朝上飞行
+        missile.setRotation(180.0f);  // 朝上
+        // 设置保持初始旋转角度标志
+        missile.setKeepInitialRotation(true);
+        std::cout << "导弹未找到目标，直线向前飞行，旋转角度: 180" << std::endl;
+    }
+    
+    playerBullets.push_back(missile);
+    std::cout << "发射1枚跟踪导弹!" << std::endl;
 }

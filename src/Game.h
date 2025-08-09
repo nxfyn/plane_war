@@ -20,7 +20,8 @@ enum class PowerUpEffect {
     FIRE_RATE_BOOST = 1,        // 射速翻倍
     MISSILE_BURST = 2,          // 发射跟踪导弹
     BULLET_SPREAD = 3,          // 子弹排数翻倍
-    DIAGONAL_FIRE = 4           // 斜方向射击
+    DIAGONAL_FIRE = 4,          // 斜方向射击
+    PENDING_MISSILE_BURST = 5   // 待处理的导弹爆发效果
 };
 
 // 道具效果状态结构体
@@ -47,7 +48,6 @@ public:
     // 导弹发射队列
     struct MissileLaunch {
         float delay;
-        sf::Vector2f position;
     };
     std::vector<MissileLaunch> missileLaunchQueue;
     void updateMissileLaunchQueue(float deltaTime);

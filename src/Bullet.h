@@ -3,6 +3,7 @@
 #include <memory>
 
 class Player;
+class Enemy;
 
 class Bullet {
 public:
@@ -13,6 +14,9 @@ public:
     void draw(sf::RenderWindow& window);
     void setBulletType(const std::string& type);
     void setTarget(Player* target) { this->target = target; }
+    void setTarget(Enemy* target) { this->enemyTarget = target; }
+    Player* getTarget() const { return target; }
+    Enemy* getEnemyTarget() const { return enemyTarget; }
     
     sf::FloatRect getBounds() const { return sprite.getGlobalBounds(); }
     bool isOffScreen() const;
@@ -25,11 +29,14 @@ public:
     std::string getBulletType() const { return bulletType; }
     void setVelocity(float x, float y) { velocity.x = x; velocity.y = y; }
     void setLifetime(float value) { lifetime = value; }
+    void setRotation(float angle) { sprite.setRotation(angle); }
+    void setKeepInitialRotation(bool keep) { keepInitialRotation = keep; }
 
 private:
     sf::Sprite sprite;
     sf::Vector2f velocity;
     float speedY;
+    Enemy* enemyTarget = nullptr;
     bool playerBullet;
     bool hit = false;
     std::string bulletType;
@@ -37,4 +44,5 @@ private:
     float lifetime = -1.0f; // -1 means no lifetime limit
     float turnSpeed = 3.0f; // Radians per second
     int damage = 1;
+    bool keepInitialRotation = false; // 是否保持初始旋转角度
 };
