@@ -171,14 +171,19 @@ void Game::processEvents() {
                         case sf::Keyboard::Num6:
                             enemyType = 6; // Boss敌机
                             break;
+                        case sf::Keyboard::Num7:
+                            enemyType = 7; // 防空炮台
+                            std::cout << "防空炮台已生成" << std::endl;
+                            break;
                         default:
                             break;
                     }
                     if (enemyType != -1) {
                         // 在屏幕上方随机位置生成敌机
                         float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
-                        float spawnY = (enemyType == 6) ? -200 : -50; // Boss位置调整，设置在屏幕外
-                        enemies.emplace_back(x, spawnY, enemyType);
+                        // 防空炮台从屏幕上方生成
+                        float spawnY = (enemyType == 6) ? -200 : (enemyType == 7) ? -50 : -50; // Boss和防空炮台都在屏幕外生成
+                        enemies.emplace_back(x, spawnY, enemyType, enemyHealthMultiplier);
                     }
                 }
             }
@@ -411,6 +416,9 @@ void Game::update(float deltaTime) {
         if (currentWave > 0 && currentWave % 10 == 0 && enemiesInWave == 0) { // 从第10波开始，每10波出现一只Boss，作为该波次的第一只敌机
             enemyType = 6; // Boss敌机
             spawnY = 100; // 调整Boss初始位置，使其更靠下显示
+        } else if (currentWave >= 15 && roll < 5) { // 从第15波开始，5%概率生成防空炮台
+            enemyType = 7; // 防空炮台
+            spawnY = -50; // 防空炮台从屏幕上方生成
         } else if (currentWave < 3) {
             // 前3波：只出现运输机和侦察机
             enemyType = rand() % 2; // 0和1各50%概率
@@ -427,13 +435,13 @@ void Game::update(float deltaTime) {
             }
         } else {
             // 6波之后：运输机、侦察机、轰炸机和导弹飞艇，每种概率相同
-            if (roll < 25) {
+            if (roll < 20) {
                 enemyType = 0; // 运输机，20%概率
-            } else if (roll < 50) {
+            } else if (roll < 40) {
                 enemyType = 1; // 侦察机，20%概率
-            } else if (roll < 70) {
+            } else if (roll < 60) {
                 enemyType = 2; // 轰炸机，20%概率
-            } else if(roll < 85){
+            } else if(roll < 80){
                 enemyType = 3; // 导弹飞艇，20%概率
             }else{
                 enemyType = 4;//直升机，20概率
@@ -446,39 +454,58 @@ void Game::update(float deltaTime) {
     }
     
     for (auto& enemy : enemies) {
-        enemy.update(deltaTime);
-        
-        // 处理敌机射击
-        if (enemy.canShoot()) {
-            // 普通子弹
-            auto newBullets = enemy.shoot(deltaTime);
-            // 只在真正发射了子弹时输出
-            if (!newBullets.empty()) {
-                if (enemy.getType() == 4) {
-                } else if (enemy.getType() == 6) {
-                    std::cout << "Boss fired spread bullet" << std::endl; // 调试输出
-                }
-                for (auto& bullet : newBullets) {
-                    // 如果是导弹，设置目标
-                    if (bullet.isMissile()) {
-                        bullet.setTarget(player.get());
-                    }
-                    enemyBullets.push_back(bullet);
-                }
-            }
+            // 更新敌机（包括死亡的敌机）
+            enemy.update(deltaTime);
             
-            // Boss敌机的激光子弹
-            if (enemy.getType() == 6) {
-                auto laserBullets = enemy.shootLaser();
-                if (!laserBullets.empty()) {
-                    std::cout << "Boss fired laser" << std::endl;
-                    for (auto& bullet : laserBullets) {
-                        enemyBullets.push_back(bullet);
+            // 只有存活的敌机才进行索敌和射击
+            if (!enemy.isDead()) {
+                // 更新防空炮台的炮台旋转（如果在索敌范围内）
+                if (enemy.getType() == 7 && player) {
+                    // 计算敌机与玩家之间的距离
+                    sf::Vector2f enemyPos = enemy.getPosition();
+                    sf::Vector2f playerPos = player->getPosition();
+                    float dx = playerPos.x - enemyPos.x;
+                    float dy = playerPos.y - enemyPos.y;
+                    float distance = std::sqrt(dx * dx + dy * dy);
+                    
+                    // 如果玩家在索敌范围内（150像素半径）
+                    if (distance <= 150.0f) {
+                        enemy.updateTurretRotation(deltaTime, playerPos);
+                    }
+                }
+                
+                // 处理敌机射击
+                if (enemy.canShoot()) {
+                    // 普通子弹
+                    auto newBullets = enemy.shoot(deltaTime);
+                    // 只在真正发射了子弹时输出
+                    if (!newBullets.empty()) {
+                        if (enemy.getType() == 4) {
+                        } else if (enemy.getType() == 6) {
+                            std::cout << "Boss fired spread bullet" << std::endl; // 调试输出
+                        }
+                        for (auto& bullet : newBullets) {
+                            // 如果是导弹，设置目标
+                            if (bullet.isMissile()) {
+                                bullet.setTarget(player.get());
+                            }
+                            enemyBullets.push_back(bullet);
+                        }
+                    }
+                    
+                    // Boss敌机的激光子弹
+                    if (enemy.getType() == 6) {
+                        auto laserBullets = enemy.shootLaser();
+                        if (!laserBullets.empty()) {
+                            std::cout << "Boss fired laser" << std::endl;
+                            for (auto& bullet : laserBullets) {
+                                enemyBullets.push_back(bullet);
+                            }
+                        }
                     }
                 }
             }
         }
-    }
     
     for (auto& bullet : playerBullets) {
         bullet.update(deltaTime);
@@ -515,11 +542,19 @@ void Game::update(float deltaTime) {
             }),
         powerUps.end());
     
-    enemies.erase(
-        std::remove_if(enemies.begin(), enemies.end(),
-            [](const Enemy& e) { return e.isOffScreen() || e.isDead(); }),
-        enemies.end()
-    );
+    // 移除屏幕外的敌机，但保留刚死亡的敌机一段时间以显示死亡动画
+        enemies.erase(
+            std::remove_if(enemies.begin(), enemies.end(),
+                [](const Enemy& e) {
+                    // 如果敌机已经死亡一段时间（例如血量小于等于-10），则移除
+                    if (e.isDead() && e.getHealth() <= -10) {
+                        return true;
+                    }
+                    // 移除屏幕外的非死亡敌机
+                    return e.isOffScreen() && !e.isDead();
+                }),
+            enemies.end()
+        );
     
     playerBullets.erase(
         std::remove_if(playerBullets.begin(), playerBullets.end(),

@@ -46,6 +46,16 @@ Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
             leftTurretSprite.setTexture(rm.getTexture("assets/sprites/firebee/small_laser_turret.png"));
             rightTurretSprite.setTexture(rm.getTexture("assets/sprites/firebee/small_laser_turret.png"));
             break;
+        case 7: // 防空炮台
+            // 加载基座纹理
+            turretBaseSprite.setTexture(rm.getTexture("assets/sprites/anti/turret_base.png"));
+            // 加载炮台纹理
+            turretTopSprite.setTexture(rm.getTexture("assets/sprites/anti/anti_air_top.png"));
+            // 加载死亡时的基座纹理
+            turretBaseDeadSprite.setTexture(rm.getTexture("assets/sprites/anti/turret_base_dead.png"));
+            // 设置基座纹理到sprite（用于正常显示）
+            sprite.setTexture(rm.getTexture("assets/sprites/anti/turret_base.png"));
+            break;
         default:
             sprite.setTexture(rm.getTexture("assets/sprites/transport/dropship.png"));
             shadowSprite.setTexture(rm.getTexture("assets/sprites/transport/dropship_shadow.png"));
@@ -59,6 +69,24 @@ Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
     // 设置阴影中心点
     bounds = shadowSprite.getLocalBounds();
     shadowSprite.setOrigin(bounds.width / 2, bounds.height / 2);
+    
+    // 设置防空炮台基座和炮台的中心点和位置
+    if (type == 7) { // 防空炮台
+        // 设置基座中心点和位置
+        bounds = turretBaseSprite.getLocalBounds();
+        turretBaseSprite.setOrigin(bounds.width / 2, bounds.height / 2);
+        turretBaseSprite.setPosition(x, y);
+        
+        // 设置炮台中心点和位置
+        bounds = turretTopSprite.getLocalBounds();
+        turretTopSprite.setOrigin(bounds.width / 2, bounds.height / 2);
+        turretTopSprite.setPosition(x, y - 10); // 炮台稍微向上偏移
+        
+        // 设置死亡贴图的中心点和位置
+        bounds = turretBaseDeadSprite.getLocalBounds();
+        turretBaseDeadSprite.setOrigin(bounds.width / 2, bounds.height / 2);
+        turretBaseDeadSprite.setPosition(x, y);
+    }
     
     // 设置炮塔中心点和位置（如果是Boss）
     if (type == 6) { // Boss敌机
@@ -79,8 +107,16 @@ Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
     else if (type == 4) scale = 1.2f; // 直升机
     else if (type == 5) scale = 3.0f; // 子弹敌机放大
     else if (type == 6) scale = 2.0f; // Boss敌机放大
+    else if (type == 7) scale = 1.5f; // 防空炮台放大
     sprite.setScale(scale, scale);
     shadowSprite.setScale(scale, scale);
+    
+    // 设置防空炮台的缩放
+    if (type == 7) {
+        turretBaseSprite.setScale(scale, scale);
+        turretTopSprite.setScale(scale, scale);
+        turretBaseDeadSprite.setScale(scale, scale);
+    }
     
     // 设置直升机螺旋桨的缩放和中心点
     if (type == 4) { // 直升机
@@ -98,6 +134,9 @@ Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
     // 阴影透明度
     if (type == 4) {
         // 直升机阴影设为淡黑色
+        shadowSprite.setColor(sf::Color(30, 30, 30, 100));
+    } else if (type == 7) {
+        // 防空炮台阴影设为淡黑色
         shadowSprite.setColor(sf::Color(30, 30, 30, 100));
     } else {
         shadowSprite.setColor(sf::Color(30, 30, 30, 100)); // 淡黑色阴影
@@ -158,6 +197,14 @@ Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
             movingRight = true; // 初始化移动方向
             reachedPosition = false; // 初始化位置状态
             break;
+        case 7: // 防空炮台
+            speed = 50.0f; // 以50的速度向下移动
+            health = static_cast<int>(std::round(15 * healthMultiplier)); // 高生命值
+            maxHealth = health;
+            scoreValue = 100; // 高分值
+            fireRate = 2.0f; // 2秒射击一次
+            shootCooldown = 1.0f; // 初次射击延迟1秒
+            break;
     }
 }
 
@@ -200,8 +247,11 @@ void Enemy::update(float deltaTime) {
                 if (pos.x < 50) movingRight = true;
             }
         }
-    } else {
-        // 其他敌机正常向下移动
+    } else if (type == 7) {
+        // 防空炮台以50的速度向下移动（即使是死亡状态也要继续移动）
+        sprite.move(0, speed * deltaTime);
+    } else if (!isDead()) {
+        // 其他敌机正常向下移动（死亡后停止移动）
         sprite.move(0, speed * deltaTime);
     }
     
@@ -217,13 +267,20 @@ void Enemy::update(float deltaTime) {
     sf::Vector2f pos = sprite.getPosition();
     shadowSprite.setPosition(pos.x + 15, pos.y + 15);  // 阴影偏移
     
+    // 更新防空炮台位置
+    if (type == 7) {
+        turretBaseSprite.setPosition(pos.x, pos.y);
+        turretTopSprite.setPosition(pos.x, pos.y - 10); // 炮台稍微向上偏移
+        turretBaseDeadSprite.setPosition(pos.x, pos.y); // 死亡贴图位置
+    }
+    
     // 更新直升机螺旋桨位置
     if (type == 4) {
         bladesSprite.setPosition(pos.x, pos.y - 5); // 螺旋桨位置稍微向上偏移
     }
     
     // 更新射击冷却
-    if ((type == 3 || type == 4 || type == 6) && shootCooldown > 0) {
+    if ((type == 3 || type == 4 || type == 6 || type == 7) && shootCooldown > 0) {
         shootCooldown -= deltaTime;
     }
     
@@ -237,8 +294,22 @@ void Enemy::update(float deltaTime) {
 void Enemy::draw(sf::RenderWindow& window) {
     // 先绘制阴影
     window.draw(shadowSprite);
-    // 再绘制主体
-    window.draw(sprite);
+    
+    // 绘制主体或防空炮台
+    if (type == 7) {
+        // 绘制防空炮台
+        if (health <= 0) {
+            // 如果敌机死亡，绘制死亡贴图
+            window.draw(turretBaseDeadSprite); // 绘制死亡贴图
+        } else {
+            // 如果敌机存活，绘制正常贴图
+            window.draw(turretBaseSprite); // 绘制基座
+            window.draw(turretTopSprite);  // 绘制炮台
+        }
+    } else {
+        // 绘制其他敌机主体
+        window.draw(sprite);
+    }
     
     // 绘制直升机螺旋桨
     if (type == 4) {
@@ -257,6 +328,14 @@ void Enemy::draw(sf::RenderWindow& window) {
 
 bool Enemy::isOffScreen() const {
     return sprite.getPosition().y > 1150;
+}
+
+void Enemy::takeDamage(int damage) {
+    health -= damage;
+    // 如果敌机已经死亡，继续减少血量以标记死亡时间
+    if (health <= 0) {
+        health -= damage;
+    }
 }
 
 std::vector<Bullet> Enemy::shoot(float deltaTime) {
@@ -329,6 +408,20 @@ std::vector<Bullet> Enemy::shoot(float deltaTime) {
                         bulletCounter = 0; // 重置计数器
                     }
                 }
+        } else if (type == 7 && shootCooldown <= 0) {
+            // 防空炮台：发射跟踪导弹
+            sf::Vector2f pos = sprite.getPosition();
+            
+            // 从炮台位置发射导弹
+            Bullet bullet(pos.x, pos.y - 10, 0.0f, false); // 从炮台位置发射
+            bullet.setBulletType("M"); // 使用M.png子弹
+            bullet.setLifetime(5.0f); // 设置导弹生命周期为5秒
+            
+            // 设置更快的导弹速度
+            bullet.setVelocity(0.0f, 400.0f); // 更快的速度
+            
+            bullets.push_back(bullet);
+            shootCooldown = fireRate;
         }
     
     return bullets;
@@ -396,6 +489,40 @@ void Enemy::updateRecoil(float deltaTime) {
     } else {
         recoilAmount = 0.0f;
     }
+}
+
+void Enemy::updateTurretRotation(float deltaTime, const sf::Vector2f& targetPos) {
+    if (type != 7) return; // 只对防空炮台生效
+    
+    // 计算目标角度
+    sf::Vector2f pos = sprite.getPosition();
+    float dx = targetPos.x - pos.x;
+    float dy = targetPos.y - (pos.y - 10); // 考虑炮台偏移
+    float targetRotation = std::atan2(dy, dx) * 180.0f / M_PI + 90.0f; // 转换为角度并调整方向
+    
+    // 平滑旋转到目标角度
+    float angleDiff = targetRotation - turretRotation;
+    
+    // 标准化角度差到[-180, 180]范围
+    while (angleDiff > 180.0f) angleDiff -= 360.0f;
+    while (angleDiff < -180.0f) angleDiff += 360.0f;
+    
+    // 旋转速度
+    float rotationSpeed = 90.0f * deltaTime; // 每秒最多旋转90度
+    
+    // 根据角度差调整旋转
+    if (std::abs(angleDiff) <= rotationSpeed) {
+        turretRotation = targetRotation;
+    } else {
+        turretRotation += (angleDiff > 0 ? rotationSpeed : -rotationSpeed);
+    }
+    
+    // 标准化炮台旋转角度到[0, 360]范围
+    while (turretRotation >= 360.0f) turretRotation -= 360.0f;
+    while (turretRotation < 0.0f) turretRotation += 360.0f;
+    
+    // 应用旋转到炮台精灵
+    turretTopSprite.setRotation(turretRotation);
 }
 
 void Enemy::drawHealthBar(sf::RenderWindow& window) {
