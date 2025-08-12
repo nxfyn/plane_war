@@ -82,6 +82,7 @@ private:
     int enemiesInWave = 0;
     float spawnInterval = 1.0f;
     int score = 0;
+    float enemyHealthMultiplier = 1.0f;
     
     sf::Font font;
     sf::Text scoreText;

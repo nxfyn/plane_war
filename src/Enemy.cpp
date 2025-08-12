@@ -6,7 +6,7 @@
 #include <cstdlib> // 用于rand()
 #include <ctime>   // 用于srand()
 
-Enemy::Enemy(float x, float y, int type) : type(type) {
+Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
     // 使用资源管理器加载敌机图片
     auto& rm = ResourceManager::getInstance();
     
@@ -104,50 +104,50 @@ Enemy::Enemy(float x, float y, int type) : type(type) {
     }
     
     switch(type) {
-        case 0: 
+        case 0:
             speed = 200.0f;
-            health = 4;
-            maxHealth = 4;
+            health = static_cast<int>(std::round(4 * healthMultiplier));
+            maxHealth = health;
             scoreValue = 10;
             break;
         case 1:
             speed = 350.0f;
-            health = 2;
-            maxHealth = 2;
+            health = static_cast<int>(std::round(2 * healthMultiplier));
+            maxHealth = health;
             scoreValue = 20;
             break;
         case 2:
             speed = 120.0f;
-            health = 9;
-            maxHealth = 9;
+            health = static_cast<int>(std::round(9 * healthMultiplier));
+            maxHealth = health;
             scoreValue = 30;
             break;
         case 3: // 导弹飞艇
             speed = 150.0f; // 较慢
-            health = 6;
-            maxHealth = 6;
+            health = static_cast<int>(std::round(6 * healthMultiplier));
+            maxHealth = health;
             scoreValue = 50;
             fireRate = 3.5f; // 3秒射击一次
             shootCooldown = 2.0f; // 初次射击提前0.8秒
             break;
         case 4: // 直升机
             speed = 95.0f; // 很慢
-            health = 3;
-            maxHealth = 3;
+            health = static_cast<int>(std::round(3 * healthMultiplier));
+            maxHealth = health;
             scoreValue = 40;
             fireRate = 2.5f; // 0.8秒射击一次
             shootCooldown = 1.5f; // 减少初始射击延迟
             break;
         case 5: // 子弹敌机（测试用）
             speed = 400.0f; // 快速
-            health = 1; // 一击就死
-            maxHealth = 1;
+            health = static_cast<int>(std::round(1 * healthMultiplier)); // 一击就死
+            maxHealth = health;
             scoreValue = 2; // 打爆子弹得2分
             break;
         case 6: // Boss敌机
             speed = 50.0f; // 非常慢
-            health = 99; // 高生命值
-            maxHealth = 99;
+            health = static_cast<int>(std::round(99 * healthMultiplier)); // 高生命值
+            maxHealth = health;
             scoreValue = 500; // 高分值
             fireRate = 0.15f; // 0.1秒发射一次扩散子弹
             laserFireRate = 1.2f; // 减慢攻击间隔，0.7秒发射一次激光
@@ -422,4 +422,5 @@ void Enemy::drawHealthBar(sf::RenderWindow& window) {
         healthBar.setFillColor(sf::Color(0, 255, 0)); // Boss血条为绿色
         window.draw(healthBar);
     }
+    
 }

@@ -165,6 +165,7 @@ void CollisionHandler::handlePlayerEnemyCollisions(
 
     for (auto& enemy : enemies) {
         if (enemy.getBounds().intersects(player->getBounds())) {
+            // 玩家撞击敌人只损失1滴血
             player->takeDamage();
             enemy.takeDamage();
             if (enemy.isDead()) {

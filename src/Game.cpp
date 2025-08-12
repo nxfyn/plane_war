@@ -179,7 +179,6 @@ void Game::processEvents() {
                         float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
                         float spawnY = (enemyType == 6) ? -200 : -50; // Boss位置调整，设置在屏幕外
                         enemies.emplace_back(x, spawnY, enemyType);
-                        std::cout << "Enemy type generated: " << enemyType << std::endl;
                     }
                 }
             }
@@ -382,6 +381,10 @@ void Game::update(float deltaTime) {
     // 根据波次决定生成模式
     if (waveTimer > 10.0f) { // 每10秒换一波
         currentWave++;
+        // 每10个波次增加敌人血量倍数
+        if (currentWave % 10 == 0) {
+            enemyHealthMultiplier += 0.2f; // 每10波次增加20%血量
+        }
         waveTimer = 0.0f;
         enemiesInWave = 0;
         
@@ -437,7 +440,7 @@ void Game::update(float deltaTime) {
             }
         }
         
-        enemies.emplace_back(x, spawnY, enemyType);
+        enemies.emplace_back(x, spawnY, enemyType, enemyHealthMultiplier);
         enemiesInWave++;
         enemySpawnTimer = 0.0f;
     }
@@ -944,7 +947,6 @@ void Game::fireSingleMissile(const sf::Vector2f& position) {
     // 如果找到了目标，则设置为目标
     if (targetEnemy) {
         missile.setTarget(targetEnemy);
-        std::cout << "导弹锁定目标: y=" << targetEnemy->getPosition().y << std::endl;
     } else {
         // 没有找到目标时，设置导弹直线向前飞行
         // 设置正确的初始方向，避免导弹倒着飞
@@ -953,9 +955,7 @@ void Game::fireSingleMissile(const sf::Vector2f& position) {
         missile.setRotation(180.0f);  // 朝上
         // 设置保持初始旋转角度标志
         missile.setKeepInitialRotation(true);
-        std::cout << "导弹未找到目标，直线向前飞行，旋转角度: 180" << std::endl;
     }
     
     playerBullets.push_back(missile);
-    std::cout << "发射1枚跟踪导弹!" << std::endl;
 }

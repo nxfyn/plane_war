@@ -7,7 +7,7 @@
 
 class Enemy {
 public:
-    Enemy(float x, float y, int type = 0);
+    Enemy(float x, float y, int type = 0, float healthMultiplier = 1.0f);
     
     void update(float deltaTime);
     void draw(sf::RenderWindow& window);
