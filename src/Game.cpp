@@ -544,16 +544,9 @@ void Game::update(float deltaTime) {
     
     // 移除屏幕外的敌机，但保留刚死亡的敌机一段时间以显示死亡动画
         enemies.erase(
-            std::remove_if(enemies.begin(), enemies.end(),
-                [](const Enemy& e) {
-                    // 如果敌机已经死亡一段时间（例如血量小于等于-10），则移除
-                    if (e.isDead() && e.getHealth() <= -10) {
-                        return true;
-                    }
-                    // 移除屏幕外的非死亡敌机
-                    return e.isOffScreen() && !e.isDead();
-                }),
-            enemies.end()
+        std::remove_if(enemies.begin(), enemies.end(),
+            [](const Enemy& e) { return e.isOffScreen() || e.isDead(); }),
+        enemies.end()
         );
     
     playerBullets.erase(
