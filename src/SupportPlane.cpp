@@ -1,3 +1,4 @@
+#define _USE_MATH_DEFINES
 #include "SupportPlane.h"
 #include <iostream>
 #include "Bullet.h"

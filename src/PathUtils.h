@@ -36,7 +36,9 @@ public:
         } else if (fontName == "SimHei") {
             return windowsFontDir + "simhei.ttf"; // Windows自带黑体
         } else if (fontName == "MicrosoftYaHei") {
-            return windowsFontDir + "msyh.ttf"; // Windows自带雅黑
+            return windowsFontDir + "msyh.ttc"; // Windows自带雅黑 (使用ttc格式)
+        } else if (fontName == "Arial") {
+            return windowsFontDir + "arial.ttf"; // 默认Arial
         } else {
             return windowsFontDir + "arial.ttf"; // 默认Arial
         }
@@ -49,7 +51,7 @@ public:
         } else if (fontName == "DejaVuSans") {
             return "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
         } else if (fontName == "Ubuntu") {
-            return "/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf";
+            return "/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf";
         } else if (fontName == "NimbusSans") {
             return "/usr/share/fonts/opentype/urw-base35/NimbusSans-Regular.otf";
         } else if (fontName == "uming") {

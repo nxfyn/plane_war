@@ -5,6 +5,29 @@
 Menu::Menu(sf::RenderWindow& window) : window(window) {
     // 尝试加载支持中文的字体
     bool fontLoaded = false;
+    
+#ifdef _WIN32
+    // Windows平台优先使用系统自带字体
+    // 优先尝试加载Windows系统黑体
+    fontLoaded = font.loadFromFile(PathUtils::getFontPath("SimHei"));
+    // 如果失败，尝试加载Windows系统雅黑
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("MicrosoftYaHei"));
+    }
+    // 如果失败，尝试加载默认Arial
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("Arial"));
+    }
+    // 如果失败，尝试加载Noto Sans CJK
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("NotoSansCJK"));
+    }
+    // 如果失败，尝试加载Droid Sans Fallback
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("DroidSansFallback"));
+    }
+#else
+    // Linux平台
     // 优先尝试加载Noto Sans CJK
     fontLoaded = font.loadFromFile(PathUtils::getFontPath("NotoSansCJK"));
     // 如果失败，尝试加载Droid Sans Fallback
@@ -23,21 +46,15 @@ Menu::Menu(sf::RenderWindow& window) : window(window) {
     if (!fontLoaded) {
         fontLoaded = font.loadFromFile(PathUtils::getFontPath("NimbusSans"));
     }
-    // 如果失败，尝试加载Windows系统黑体
+    // 如果失败，尝试加载uming
     if (!fontLoaded) {
-        fontLoaded = font.loadFromFile(PathUtils::getFontPath("SimHei"));
+        fontLoaded = font.loadFromFile(PathUtils::getFontPath("uming"));
     }
-    // 如果失败，尝试加载Windows系统雅黑
-    if (!fontLoaded) {
-        fontLoaded = font.loadFromFile(PathUtils::getFontPath("MicrosoftYaHei"));
-    }
-    // 如果都失败，使用默认Arial
-    if (!fontLoaded) {
-        fontLoaded = font.loadFromFile(PathUtils::getFontPath("Arial"));
-    }
+#endif
 
     if (!fontLoaded) {
-        // 字体加载失败
+        // 字体加载失败，使用默认字体
+        // 这里可以添加更多的错误处理逻辑
     }
     
     setupMainMenu();

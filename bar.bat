@@ -7,7 +7,7 @@ cmake -DCMAKE_CXX_FLAGS='/utf-8'
 cmake --build . --config Release
 
 REM 复制必要的DLL文件
-COPY .\dependencies\SFML-2.6.1\bin\openal32.dll .\bin\Release\openal32.dll
+COPY .\dependencies\SFML-2.6.1\bin\openal32.dll .build\bin\Release\openal32.dll
 
 REM 启动游戏
-start "" "E:\C_C++\plane_war\bin\Release\plane_war.exe"
+start "" "E:\C_C++\plane_war\build\bin\Release\plane_war.exe"
