@@ -173,11 +173,13 @@ void Game::processEvents() {
                             break;
                         case sf::Keyboard::Num7:
                             enemyType = 7; // 防空炮台
-                            std::cout << "防空炮台已生成" << std::endl;
                             break;
-                        default:
+                        case sf::Keyboard::Num8:
+                            enemyType = 4; // 直升机
                             break;
-                    }
+                            default:
+                            break;
+                                             }
                     if (enemyType != -1) {
                         // 在屏幕上方随机位置生成敌机
                         float x = 50.0f + rand() % 500; // 50-550之间的随机x坐标
@@ -388,7 +390,7 @@ void Game::update(float deltaTime) {
         currentWave++;
         // 每10个波次增加敌人血量倍数
         if (currentWave % 10 == 0) {
-            enemyHealthMultiplier += 0.2f; // 每10波次增加20%血量
+            enemyHealthMultiplier += 0.3f; // 每10波次增加30%血量
         }
         waveTimer = 0.0f;
         enemiesInWave = 0;
@@ -411,12 +413,11 @@ void Game::update(float deltaTime) {
         int enemyType = 0;
         int roll = rand() % 100;
         
-        // 测试：在第一波生成Boss
         float spawnY = -50; // 普通敌机初始Y坐标
         if (currentWave > 0 && currentWave % 10 == 0 && enemiesInWave == 0) { // 从第10波开始，每10波出现一只Boss，作为该波次的第一只敌机
             enemyType = 6; // Boss敌机
             spawnY = 100; // 调整Boss初始位置，使其更靠下显示
-        } else if (currentWave >= 15 && roll < 5) { // 从第15波开始，5%概率生成防空炮台
+        } else if (currentWave >= 10 && roll < 5) { // 从第10波开始，5%概率生成防空炮台
             enemyType = 7; // 防空炮台
             spawnY = -50; // 防空炮台从屏幕上方生成
         } else if (currentWave < 3) {

@@ -34,7 +34,7 @@ Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
             // 加载直升机螺旋桨纹理
             bladesSprite.setTexture(rm.getTexture("assets/sprites/helicopter/helicopter_blades.png"));
             break;
-        case 5: // 测试用子弹敌机
+        case 5: // 测试用子弹敌机  《已无用》
             sprite.setTexture(rm.getTexture("assets/sprites/hhh/enemyBulletImg.png"));
             shadowSprite.setTexture(rm.getTexture("assets/sprites/hhh/enemyBulletImg.png"));
             break;
