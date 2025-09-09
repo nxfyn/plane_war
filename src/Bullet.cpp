@@ -29,7 +29,7 @@ Bullet::Bullet(float x, float y, float speedY, bool isPlayerBullet)
     sprite.setOrigin(bounds.width / 2, bounds.height / 2);
     
     // 缩放子弹
-    float scale = playerBullet ? 2.0f : 1.5f;
+    float scale = playerBullet ? 1.2f : 1.5f;
     sprite.setScale(scale, scale);
 }
 
@@ -88,8 +88,8 @@ void Bullet::updateMissile(float deltaTime, const sf::Vector2f& targetPos) {
     
     // Move in current direction
     float radians = (sprite.getRotation() + 90.0f) * M_PI / 180.0f; // +90 to align with sprite direction
-    velocity.x = std::cos(radians) * 250.0f;
-    velocity.y = std::sin(radians) * 250.0f;
+    velocity.x = std::cos(radians) * 400.0f;
+    velocity.y = std::sin(radians) * 400.0f;
     
     sprite.move(velocity * deltaTime);
 }

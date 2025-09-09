@@ -42,7 +42,7 @@ set(SOURCES
 )
 
 # Create executable
-add_executable(plane_war ${SOURCES})
+add_executable(plane_war WIN32 ${SOURCES})
 
 # Include directories
 target_include_directories(plane_war PRIVATE src)

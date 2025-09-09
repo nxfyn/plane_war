@@ -43,17 +43,4 @@ if %ERRORLEVEL% NEQ 0 (
     pause
     exit /b 1
 )
-
-echo 编译和配置成功完成！
-echo 可执行文件位于 build\bin\Release\plane_war.exe
-
-echo 是否立即运行游戏？(Y/N)
-set /p run_game=
-if /i "%run_game%"=="Y" (
-    cd .\bin\Release
-    plane_war.exe
-) else (
-    echo 游戏未运行。
-)
-
 pause

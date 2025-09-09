@@ -897,15 +897,13 @@ bool Game::shouldFireDiagonal() const {
 }
 
 void Game::fireMissileBurst() {
-    // 发射10枚跟踪导弹，每0.1秒发射一个，持续1秒
+    // 发射10枚跟踪导弹，每0.3秒发射一个，持续3秒
     if (!player || !player->isAlive()) return;
     
-    std::cout << "开始发射10枚跟踪导弹!" << std::endl;
-    
-    // 安排10枚导弹，每0.1秒发射一枚
+    // 安排10枚导弹，每0.3秒发射一枚
     for (int i = 0; i < 10; i++) {
         MissileLaunch launch;
-        launch.delay = i * 0.1f;  // 每0.1秒发射一枚
+        launch.delay = i * 0.3f;  // 每0.3秒发射一枚
         missileLaunchQueue.push_back(launch);
     }
 }

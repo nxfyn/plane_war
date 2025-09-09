@@ -199,7 +199,7 @@ Enemy::Enemy(float x, float y, int type, float healthMultiplier) : type(type) {
             break;
         case 7: // 防空炮台
             speed = 50.0f; // 以50的速度向下移动
-            health = static_cast<int>(std::round(15 * healthMultiplier)); // 高生命值
+            health = static_cast<int>(std::round(20 * healthMultiplier)); // 高生命值
             maxHealth = health;
             scoreValue = 100; // 高分值
             fireRate = 2.0f; // 2秒射击一次
@@ -549,5 +549,4 @@ void Enemy::drawHealthBar(sf::RenderWindow& window) {
         healthBar.setFillColor(sf::Color(0, 255, 0)); // Boss血条为绿色
         window.draw(healthBar);
     }
-    
 }
